@@ -37,15 +37,29 @@ const userSchema = new mongoose.Schema(
       headline: { type: String, default: '' },
       bio: { type: String, default: '' },
       phone: { type: String, default: '' },
+      university: { type: String, default: '' },
+      degree: { type: String, default: '' },
+      major: { type: String, default: '' },
+      graduationYear: { type: String, default: '' },
+      experience: { type: String, default: '' },
       resumeUrl: { type: String, default: '' },
+      linkedinUrl: { type: String, default: '' },
+      githubUrl: { type: String, default: '' },
+      portfolioUrl: { type: String, default: '' },
       skills: [{ type: String, trim: true }]
     },
     // চাকরিদাতার জন্য কোম্পানির তথ্য
     company: {
       name: { type: String, default: '' },
       logo: { type: String, default: '' },
+      description: { type: String, default: '' },
+      industry: { type: String, default: '' },
       website: { type: String, default: '' },
-      address: { type: String, default: '' }
+      location: { type: String, default: '' },
+      address: { type: String, default: '' },
+      size: { type: String, default: '' },
+      linkedinUrl: { type: String, default: '' },
+      twitterUrl: { type: String, default: '' }
     }
   },
   { timestamps: true }

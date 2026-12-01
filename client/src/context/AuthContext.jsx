@@ -19,7 +19,7 @@ export const AuthProvider = ({ children }) => {
             setUser(res.data.user);
           }
         }
-      } catch (error) {
+      } catch {
         localStorage.removeItem('token');
         setUser(null);
       } finally {
@@ -68,7 +68,7 @@ export const AuthProvider = ({ children }) => {
   const logout = async () => {
     try {
       await api.post('/auth/logout');
-    } catch (e) {
+    } catch {
       // ignore server errors during logout
     } finally {
       localStorage.removeItem('token');
@@ -77,11 +77,16 @@ export const AuthProvider = ({ children }) => {
     }
   };
 
+  const updateUser = (updatedUser) => {
+    setUser(updatedUser);
+  };
+
   return (
-    <AuthContext.Provider value={{ user, loading, login, register, logout }}>
+    <AuthContext.Provider value={{ user, loading, login, register, logout, updateUser }}>
       {children}
     </AuthContext.Provider>
   );
 };
 
+// eslint-disable-next-line react-refresh/only-export-components
 export const useAuth = () => useContext(AuthContext);

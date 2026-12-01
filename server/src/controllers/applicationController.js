@@ -1,5 +1,14 @@
+import mongoose from 'mongoose';
 import { Application } from '../models/Application.js';
 import { Job } from '../models/Job.js';
+import { Notification } from '../models/Notification.js';
+
+const ALLOWED_STATUS_TRANSITIONS = {
+  pending: ['pending', 'reviewing', 'shortlisted', 'rejected'],
+  reviewing: ['reviewing', 'shortlisted', 'rejected'],
+  shortlisted: ['shortlisted', 'rejected'],
+  rejected: ['rejected']
+};
 
 /**
  * @desc    চাকরিতে আবেদন করা
@@ -9,6 +18,13 @@ import { Job } from '../models/Job.js';
 export const applyToJob = async (req, res) => {
   try {
     const { jobId } = req.params;
+
+    if (!mongoose.Types.ObjectId.isValid(jobId)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Invalid job ID format.'
+      });
+    }
     const { resumeUrl, coverNote } = req.body;
     const seekerId = req.user.id;
 
@@ -36,6 +52,13 @@ export const applyToJob = async (req, res) => {
       });
     }
 
+    if (job.deadline && new Date(job.deadline) < new Date()) {
+      return res.status(400).json({
+        success: false,
+        message: 'The application deadline for this job has passed.'
+      });
+    }
+
     // ৩. পূর্বে আবেদন করা হয়েছে কি না চেক (ডুপ্লিকেট প্রতিরোধ)
     const existingApplication = await Application.findOne({ jobId, seekerId });
     if (existingApplication) {
@@ -57,6 +80,30 @@ export const applyToJob = async (req, res) => {
 
     // ৫. জবের কাউন্টার ১ বাড়ানো
     await Job.findByIdAndUpdate(jobId, { $inc: { applicationCount: 1 } });
+
+    // Create notifications for Seeker and Employer (non-blocking)
+    try {
+      await Notification.insertMany([
+        {
+          recipient: seekerId,
+          type: 'application_submitted',
+          title: 'Application Submitted',
+          message: `You applied for "${job.title}" at ${job.companyName}.`,
+          relatedJob: job._id,
+          relatedApplication: application._id
+        },
+        {
+          recipient: job.employerId,
+          type: 'new_application',
+          title: 'New Applicant Received',
+          message: `A new candidate applied for "${job.title}".`,
+          relatedJob: job._id,
+          relatedApplication: application._id
+        }
+      ]);
+    } catch (notifyErr) {
+      console.error('Notification Error (applyToJob):', notifyErr.message);
+    }
 
     res.status(201).json({
       success: true,
@@ -106,6 +153,13 @@ export const getJobApplicants = async (req, res) => {
   try {
     const { jobId } = req.params;
 
+    if (!mongoose.Types.ObjectId.isValid(jobId)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Invalid job ID format.'
+      });
+    }
+
     // ১. চাকরিটি খোঁজা এবং নিয়োগদাতা ভেরিফাই করা
     const job = await Job.findById(jobId);
     if (!job) {
@@ -152,6 +206,13 @@ export const updateApplicationStatus = async (req, res) => {
     const { applicationId } = req.params;
     const { status } = req.body;
 
+    if (!mongoose.Types.ObjectId.isValid(applicationId)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Invalid application ID format.'
+      });
+    }
+
     const validStatuses = ['pending', 'reviewing', 'shortlisted', 'rejected'];
     if (!status || !validStatuses.includes(status)) {
       return res.status(400).json({
@@ -176,8 +237,31 @@ export const updateApplicationStatus = async (req, res) => {
       });
     }
 
+    const allowedNext = ALLOWED_STATUS_TRANSITIONS[application.status] || validStatuses;
+    if (!allowedNext.includes(status)) {
+      return res.status(400).json({
+        success: false,
+        message: `Cannot change status from '${application.status}' to '${status}'.`
+      });
+    }
+
     application.status = status;
     await application.save();
+
+    // Notify Seeker of status change (non-blocking)
+    try {
+      const relatedJob = await Job.findById(application.jobId).select('title companyName');
+      await Notification.create({
+        recipient: application.seekerId,
+        type: 'status_updated',
+        title: `Application ${status.charAt(0).toUpperCase() + status.slice(1)}`,
+        message: `Your application for "${relatedJob?.title || 'a job'}" is now ${status}.`,
+        relatedJob: application.jobId,
+        relatedApplication: application._id
+      });
+    } catch (notifyErr) {
+      console.error('Notification Error (updateStatus):', notifyErr.message);
+    }
 
     res.status(200).json({
       success: true,
@@ -189,6 +273,57 @@ export const updateApplicationStatus = async (req, res) => {
     res.status(500).json({
       success: false,
       message: error.message || 'Server error while updating application status.'
+    });
+  }
+};
+
+/**
+ * @desc    Withdraw / delete own application
+ * @route   DELETE /api/v1/applications/:applicationId
+ * @access  Protected (Seeker Only)
+ */
+export const withdrawApplication = async (req, res) => {
+  try {
+    const { applicationId } = req.params;
+
+    if (!mongoose.Types.ObjectId.isValid(applicationId)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Invalid application ID format.'
+      });
+    }
+
+    const application = await Application.findById(applicationId);
+    if (!application) {
+      return res.status(404).json({
+        success: false,
+        message: 'Application record not found.'
+      });
+    }
+
+    if (application.seekerId.toString() !== req.user.id) {
+      return res.status(403).json({
+        success: false,
+        message: 'Access denied: You can only withdraw your own applications.'
+      });
+    }
+
+    await application.deleteOne();
+
+    await Job.findOneAndUpdate(
+      { _id: application.jobId, applicationCount: { $gt: 0 } },
+      { $inc: { applicationCount: -1 } }
+    );
+
+    res.status(200).json({
+      success: true,
+      message: 'Application withdrawn successfully.'
+    });
+  } catch (error) {
+    console.error('Withdraw Application Error:', error);
+    res.status(500).json({
+      success: false,
+      message: error.message || 'Server error while withdrawing application.'
     });
   }
 };

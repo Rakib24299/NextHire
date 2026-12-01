@@ -75,12 +75,20 @@ export default function Login() {
           </div>
 
           <div>
-            <label
-              htmlFor="login-password"
-              className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-2"
-            >
-              Password
-            </label>
+            <div className="flex items-center justify-between mb-2">
+              <label
+                htmlFor="login-password"
+                className="block text-xs font-bold uppercase tracking-wider text-slate-500"
+              >
+                Password
+              </label>
+              <Link
+                to="/forgot-password"
+                className="text-xs font-semibold text-blue-600 hover:text-blue-700"
+              >
+                Forgot password?
+              </Link>
+            </div>
             <div className="flex items-center gap-2.5 px-4 py-2.5 border border-slate-200 bg-slate-50 focus-within:border-slate-400">
               <Lock className="w-4 h-4 text-slate-400 shrink-0" />
               <input

@@ -1,5 +1,9 @@
+import mongoose from 'mongoose';
 import { Job } from '../models/Job.js';
 import { SavedJob } from '../models/SavedJob.js';
+import { Application } from '../models/Application.js';
+
+const escapeRegex = (str) => String(str).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 /**
  * @desc    নতুন চাকরি পোস্ট করা
@@ -79,14 +83,26 @@ export const getAllJobs = async (req, res) => {
     } = req.query;
 
     // ফিল্টার অবজেক্ট তৈরি
-    const query = { status: 'active' };
+    const query = {
+      status: 'active',
+      $or: [
+        { deadline: null },
+        { deadline: { $exists: false } },
+        { deadline: { $gte: new Date() } }
+      ]
+    };
 
     // ১. কি-ওয়ার্ড সার্চ (টাইটেল, কোম্পানি অথবা স্কিল দিয়ে)
     if (search) {
-      query.$or = [
-        { title: { $regex: search, $options: 'i' } },
-        { companyName: { $regex: search, $options: 'i' } },
-        { skillsRequired: { $regex: search, $options: 'i' } }
+      const safeSearch = escapeRegex(search.trim());
+      query.$and = [
+        {
+          $or: [
+            { title: { $regex: safeSearch, $options: 'i' } },
+            { companyName: { $regex: safeSearch, $options: 'i' } },
+            { skillsRequired: { $regex: safeSearch, $options: 'i' } }
+          ]
+        }
       ];
     }
 
@@ -101,7 +117,7 @@ export const getAllJobs = async (req, res) => {
       query.experienceLevel = experienceLevel;
     }
     if (location) {
-      query.location = { $regex: location, $options: 'i' };
+      query.location = { $regex: escapeRegex(location.trim()), $options: 'i' };
     }
 
     // ৩. সর্টিং অপশন
@@ -147,6 +163,13 @@ export const getAllJobs = async (req, res) => {
  */
 export const getJobById = async (req, res) => {
   try {
+    if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Invalid job ID format.'
+      });
+    }
+
     const job = await Job.findById(req.params.id).populate('employerId', 'name email company');
 
     if (!job) {
@@ -199,6 +222,13 @@ export const getMyPostedJobs = async (req, res) => {
  */
 export const updateJob = async (req, res) => {
   try {
+    if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Invalid job ID format.'
+      });
+    }
+
     let job = await Job.findById(req.params.id);
 
     if (!job) {
@@ -216,7 +246,29 @@ export const updateJob = async (req, res) => {
       });
     }
 
-    job = await Job.findByIdAndUpdate(req.params.id, req.body, {
+    // Whitelist allowed fields to prevent mass assignment
+    const allowedFields = [
+      'title',
+      'description',
+      'companyName',
+      'companyLogo',
+      'location',
+      'workplaceType',
+      'jobType',
+      'experienceLevel',
+      'salary',
+      'skillsRequired',
+      'status',
+      'deadline'
+    ];
+    const updates = {};
+    for (const field of allowedFields) {
+      if (req.body[field] !== undefined) {
+        updates[field] = req.body[field];
+      }
+    }
+
+    job = await Job.findByIdAndUpdate(req.params.id, updates, {
       new: true,
       runValidators: true
     });
@@ -242,6 +294,13 @@ export const updateJob = async (req, res) => {
  */
 export const deleteJob = async (req, res) => {
   try {
+    if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Invalid job ID format.'
+      });
+    }
+
     const job = await Job.findById(req.params.id);
 
     if (!job) {
@@ -259,10 +318,25 @@ export const deleteJob = async (req, res) => {
       });
     }
 
+    // Preserve application history if applicants already exist
+    const hasApplications = await Application.exists({ jobId: job._id });
+    if (hasApplications) {
+      job.status = 'closed';
+      await job.save();
+      return res.status(200).json({
+        success: true,
+        archived: true,
+        message: 'Job has existing applications and was closed to preserve application history.',
+        data: job
+      });
+    }
+
+    await SavedJob.deleteMany({ jobId: job._id });
     await job.deleteOne();
 
     res.status(200).json({
       success: true,
+      archived: false,
       message: 'Job deleted successfully.'
     });
   } catch (error) {
@@ -284,12 +358,28 @@ export const toggleSaveJob = async (req, res) => {
     const jobId = req.params.id;
     const seekerId = req.user.id;
 
+    if (!mongoose.Types.ObjectId.isValid(jobId)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Invalid job ID format.'
+      });
+    }
+
+    const jobExists = await Job.exists({ _id: jobId });
+    if (!jobExists) {
+      return res.status(404).json({
+        success: false,
+        message: 'Job not found.'
+      });
+    }
+
     const existingSave = await SavedJob.findOne({ seekerId, jobId });
 
     if (existingSave) {
       await existingSave.deleteOne();
       return res.status(200).json({
         success: true,
+        saved: false,
         message: 'Job removed from saved list.'
       });
     }
@@ -297,6 +387,7 @@ export const toggleSaveJob = async (req, res) => {
     await SavedJob.create({ seekerId, jobId });
     res.status(201).json({
       success: true,
+      saved: true,
       message: 'Job saved successfully.'
     });
   } catch (error) {
@@ -318,10 +409,12 @@ export const getMySavedJobs = async (req, res) => {
       .populate('jobId')
       .sort({ createdAt: -1 });
 
+    const validJobs = savedJobs.map((item) => item.jobId).filter(Boolean);
+
     res.status(200).json({
       success: true,
-      total: savedJobs.length,
-      data: savedJobs.map(item => item.jobId)
+      total: validJobs.length,
+      data: validJobs
     });
   } catch (error) {
     res.status(500).json({

@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450" fill="none">
+  <rect width="800" height="450" fill="#FFFFFF" />
+  <!-- Main Tracker Card -->
+  <rect x="130" y="95" width="540" height="260" rx="24" fill="#FFFFFF" stroke="#0F172A" stroke-width="5" />
+  <!-- Header Line -->
+  <rect x="175" y="135" width="170" height="16" rx="8" fill="#0F172A" />
+  <rect x="175" y="163" width="110" height="10" rx="5" fill="#CBD5E1" />
+
+  <!-- Notification Bell Badge (Top Right) -->
+  <circle cx="620" cy="145" r="34" fill="#EFF6FF" stroke="#2563EB" stroke-width="4" />
+  <path d="M620 128C612.8 128 607 133.8 607 141V149L603 154V156H637V154L633 149V141C633 133.8 627.2 128 620 128Z" fill="#2563EB" />
+  <circle cx="620" cy="161" r="4" fill="#2563EB" />
+  <circle cx="639" cy="126" r="8" fill="#10B981" stroke="#FFFFFF" stroke-width="3" />
+
+  <!-- Horizontal Progress Track -->
+  <line x1="205" y1="255" x2="595" y2="255" stroke="#E2E8F0" stroke-width="8" stroke-linecap="round" />
+  <line x1="205" y1="255" x2="500" y2="255" stroke="#2563EB" stroke-width="8" stroke-linecap="round" />
+
+  <!-- Step 1: Submitted -->
+  <circle cx="205" cy="255" r="22" fill="#2563EB" />
+  <path d="M196 255L202 261L215 248" stroke="#FFFFFF" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" />
+  <rect x="175" y="295" width="60" height="10" rx="5" fill="#94A3B8" />
+
+  <!-- Step 2: Reviewing -->
+  <circle cx="355" cy="255" r="22" fill="#2563EB" />
+  <path d="M346 255L352 261L365 248" stroke="#FFFFFF" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" />
+  <rect x="325" y="295" width="60" height="10" rx="5" fill="#94A3B8" />
+
+  <!-- Step 3: Shortlisted (Emerald Highlight) -->
+  <circle cx="505" cy="255" r="26" fill="#10B981" stroke="#D1FAE5" stroke-width="6" />
+  <path d="M494 255L502 263L517 247" stroke="#FFFFFF" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" />
+  <rect x="470" y="295" width="70" height="10" rx="5" fill="#0F172A" />
+
+  <!-- Step 4: Next -->
+  <circle cx="600" cy="255" r="16" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="4" />
+</svg>

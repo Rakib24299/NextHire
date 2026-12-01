@@ -9,8 +9,14 @@ import Jobs from './pages/Jobs';
 import JobDetails from './pages/JobDetails';
 import Login from './pages/Login';
 import Register from './pages/Register';
+import ForgotPassword from './pages/ForgotPassword';
+import ResetPassword from './pages/ResetPassword';
 import SeekerDashboard from './pages/SeekerDashboard';
+import SavedJobs from './pages/SavedJobs';
 import EmployerDashboard from './pages/EmployerDashboard';
+import Profile from './pages/Profile';
+import CompanyDetails from './pages/CompanyDetails';
+import Notifications from './pages/Notifications';
 
 export default function App() {
   return (
@@ -43,11 +49,38 @@ export default function App() {
               <Route path="/jobs/:id" element={<JobDetails />} />
               <Route path="/login" element={<Login />} />
               <Route path="/register" element={<Register />} />
+              <Route path="/forgot-password" element={<ForgotPassword />} />
+              <Route path="/reset-password/:token" element={<ResetPassword />} />
+              <Route path="/companies/:id" element={<CompanyDetails />} />
+              <Route
+                path="/profile"
+                element={
+                  <ProtectedRoute>
+                    <Profile />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/notifications"
+                element={
+                  <ProtectedRoute>
+                    <Notifications />
+                  </ProtectedRoute>
+                }
+              />
               <Route
                 path="/seeker/dashboard"
                 element={
                   <ProtectedRoute allowedRole="seeker">
                     <SeekerDashboard />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/seeker/saved-jobs"
+                element={
+                  <ProtectedRoute allowedRole="seeker">
+                    <SavedJobs />
                   </ProtectedRoute>
                 }
               />

@@ -1,14 +1,45 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import api from '../api/axios';
 import { useAuth } from '../context/AuthContext';
-import { Briefcase, Menu, X, ArrowUpRight, User, LogOut, LayoutDashboard } from 'lucide-react';
+import { Briefcase, Menu, X, ArrowUpRight, LogOut, LayoutDashboard, Bell, User } from 'lucide-react';
 
 export default function Navbar() {
   const { user, logout } = useAuth();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [notifOpen, setNotifOpen] = useState(false);
+  const [notifications, setNotifications] = useState([]);
+  const [unreadCount, setUnreadCount] = useState(0);
   const navigate = useNavigate();
 
+  useEffect(() => {
+    if (!user) return;
+    let cancelled = false;
+
+    const loadNotifs = async () => {
+      try {
+        const res = await api.get('/notifications');
+        if (!cancelled && res.data.success) {
+          setNotifications((res.data.data || []).slice(0, 5));
+          setUnreadCount(res.data.unreadCount || 0);
+        }
+      } catch {
+        // Silent fail for background notification polling
+      }
+    };
+
+    loadNotifs();
+    const intervalId = setInterval(loadNotifs, 30000);
+    return () => {
+      cancelled = true;
+      clearInterval(intervalId);
+    };
+  }, [user]);
+
   const handleLogout = async () => {
+    setNotifOpen(false);
+    setNotifications([]);
+    setUnreadCount(0);
     await logout();
     navigate('/');
   };
@@ -31,7 +62,7 @@ export default function Navbar() {
           </Link>
 
           {/* Desktop Navigation Links */}
-          <nav className="hidden md:flex items-center gap-8">
+          <nav className="hidden lg:flex items-center gap-6 xl:gap-8">
             <Link
               to="/jobs"
               className="text-sm font-medium text-slate-600 hover:text-slate-900 transition-colors"
@@ -53,23 +84,92 @@ export default function Navbar() {
           </nav>
 
           {/* Right Action Buttons */}
-          <div className="hidden md:flex items-center gap-4">
+          <div className="hidden lg:flex items-center gap-3">
             {user ? (
-              <div className="flex items-center gap-3">
+              <div className="flex items-center gap-2.5 relative">
+                {user.role === 'seeker' && (
+                  <Link
+                    to="/seeker/saved-jobs"
+                    className="px-3.5 py-2 rounded-full border border-slate-200 hover:border-slate-300 text-xs font-semibold text-slate-700 hover:text-slate-900 transition-all bg-white"
+                  >
+                    Saved
+                  </Link>
+                )}
+
+                <Link
+                  to="/profile"
+                  className="p-2 rounded-full border border-slate-200 hover:bg-slate-100 text-slate-600 hover:text-slate-900 transition-colors bg-white"
+                  title="Profile"
+                >
+                  <User className="w-4 h-4" />
+                </Link>
+
+                {/* Notification Bell Dropdown */}
+                <div className="relative">
+                  <button
+                    type="button"
+                    onClick={() => setNotifOpen(!notifOpen)}
+                    className="relative p-2 rounded-full border border-slate-200 hover:bg-slate-100 text-slate-600 hover:text-slate-900 transition-colors bg-white cursor-pointer"
+                    title="Notifications"
+                  >
+                    <Bell className="w-4 h-4" />
+                    {unreadCount > 0 && (
+                      <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-blue-600 text-white text-[10px] font-bold flex items-center justify-center">
+                        {unreadCount > 9 ? '9+' : unreadCount}
+                      </span>
+                    )}
+                  </button>
+
+                  {notifOpen && (
+                    <div className="absolute right-0 mt-2 w-80 bg-white border border-slate-200 shadow-xl z-50">
+                      <div className="px-4 py-3 border-b border-slate-200 flex items-center justify-between">
+                        <span className="text-xs font-bold text-slate-900">Notifications</span>
+                        <Link
+                          to="/notifications"
+                          onClick={() => setNotifOpen(false)}
+                          className="text-[11px] font-semibold text-blue-600 hover:text-blue-700"
+                        >
+                          View all
+                        </Link>
+                      </div>
+                      <div className="divide-y divide-slate-100 max-h-72 overflow-y-auto">
+                        {notifications.length === 0 ? (
+                          <p className="p-4 text-xs text-slate-500 text-center">
+                            No notifications yet.
+                          </p>
+                        ) : (
+                          notifications.map((n) => (
+                            <Link
+                              key={n._id}
+                              to="/notifications"
+                              onClick={() => setNotifOpen(false)}
+                              className={`block p-3.5 hover:bg-slate-50 ${
+                                !n.isRead ? 'bg-blue-50/40' : ''
+                              }`}
+                            >
+                              <p className="text-xs font-bold text-slate-900">{n.title}</p>
+                              <p className="text-[11px] text-slate-600 line-clamp-2 mt-0.5">
+                                {n.message}
+                              </p>
+                            </Link>
+                          ))
+                        )}
+                      </div>
+                    </div>
+                  )}
+                </div>
+
                 <Link
                   to={user.role === 'employer' ? '/employer/dashboard' : '/seeker/dashboard'}
-                  className="flex items-center gap-2 px-4 py-2 rounded-full border border-slate-200 hover:border-slate-300 text-sm font-medium text-slate-700 hover:text-slate-900 transition-all bg-white"
+                  className="flex items-center gap-2 px-4 py-2 rounded-full border border-slate-200 hover:border-slate-300 text-xs font-semibold text-slate-700 hover:text-slate-900 transition-all bg-white"
                 >
                   <LayoutDashboard className="w-4 h-4 text-blue-600" />
                   <span>Dashboard</span>
-                  <span className="text-xs px-2 py-0.5 rounded-full bg-slate-100 font-semibold uppercase tracking-wider text-slate-600">
-                    {user.role}
-                  </span>
                 </Link>
 
                 <button
                   onClick={handleLogout}
-                  className="p-2 rounded-full hover:bg-slate-100 text-slate-500 hover:text-rose-600 transition-colors"
+                  className="p-2 rounded-full hover:bg-slate-100 text-slate-500 hover:text-rose-600 transition-colors cursor-pointer"
                   title="Logout"
                 >
                   <LogOut className="w-4 h-4" />
@@ -94,8 +194,8 @@ export default function Navbar() {
             )}
           </div>
 
-          {/* Mobile Menu Button */}
-          <div className="md:hidden flex items-center">
+          {/* Mobile & Tablet Menu Button */}
+          <div className="lg:hidden flex items-center">
             <button
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
               className="p-2 rounded-xl text-slate-700 hover:bg-slate-100 transition-colors"
@@ -107,9 +207,9 @@ export default function Navbar() {
         </div>
       </div>
 
-      {/* Mobile Menu Drawer */}
+      {/* Mobile & Tablet Menu Drawer */}
       {mobileMenuOpen && (
-        <div className="md:hidden border-t border-slate-100 bg-white px-4 pt-3 pb-6 space-y-3">
+        <div className="lg:hidden border-t border-slate-100 bg-white px-4 pt-3 pb-6 space-y-3">
           <Link
             to="/jobs"
             onClick={() => setMobileMenuOpen(false)}
@@ -135,6 +235,29 @@ export default function Navbar() {
           <div className="pt-4 border-t border-slate-100 flex flex-col gap-2">
             {user ? (
               <>
+                {user.role === 'seeker' && (
+                  <Link
+                    to="/seeker/saved-jobs"
+                    onClick={() => setMobileMenuOpen(false)}
+                    className="w-full text-center py-2.5 rounded-full border border-slate-200 text-slate-700 font-medium text-sm"
+                  >
+                    Saved Jobs
+                  </Link>
+                )}
+                <Link
+                  to="/profile"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="w-full text-center py-2.5 rounded-full border border-slate-200 text-slate-700 font-medium text-sm"
+                >
+                  Profile
+                </Link>
+                <Link
+                  to="/notifications"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="w-full text-center py-2.5 rounded-full border border-slate-200 text-slate-700 font-medium text-sm"
+                >
+                  Notifications {unreadCount > 0 ? `(${unreadCount})` : ''}
+                </Link>
                 <Link
                   to={user.role === 'employer' ? '/employer/dashboard' : '/seeker/dashboard'}
                   onClick={() => setMobileMenuOpen(false)}

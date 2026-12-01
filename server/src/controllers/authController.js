@@ -1,4 +1,8 @@
+import crypto from 'crypto';
+import mongoose from 'mongoose';
 import { User } from '../models/User.js';
+import { Job } from '../models/Job.js';
+import { PasswordResetToken } from '../models/PasswordResetToken.js';
 import { generateTokenAndSetCookie } from '../utils/generateToken.js';
 
 /**
@@ -161,6 +165,257 @@ export const getMe = async (req, res) => {
     res.status(500).json({
       success: false,
       message: error.message
+    });
+  }
+};
+
+/**
+ * @desc    Update logged-in user's profile or company info
+ * @route   PUT /api/v1/auth/profile
+ * @access  Protected
+ */
+export const updateProfile = async (req, res) => {
+  try {
+    const user = await User.findById(req.user.id);
+    if (!user) {
+      return res.status(404).json({
+        success: false,
+        message: 'User not found.'
+      });
+    }
+
+    if (req.body.name !== undefined && String(req.body.name).trim()) {
+      user.name = String(req.body.name).trim();
+    }
+
+    if (req.body.profile && typeof req.body.profile === 'object') {
+      const allowedProfile = [
+        'avatar',
+        'headline',
+        'bio',
+        'phone',
+        'university',
+        'degree',
+        'major',
+        'graduationYear',
+        'experience',
+        'resumeUrl',
+        'linkedinUrl',
+        'githubUrl',
+        'portfolioUrl',
+        'skills'
+      ];
+      for (const field of allowedProfile) {
+        if (req.body.profile[field] !== undefined) {
+          user.profile[field] = req.body.profile[field];
+        }
+      }
+    }
+
+    if (user.role === 'employer' && req.body.company && typeof req.body.company === 'object') {
+      const allowedCompany = [
+        'name',
+        'logo',
+        'description',
+        'industry',
+        'website',
+        'location',
+        'address',
+        'size',
+        'linkedinUrl',
+        'twitterUrl'
+      ];
+      for (const field of allowedCompany) {
+        if (req.body.company[field] !== undefined) {
+          user.company[field] = req.body.company[field];
+        }
+      }
+    }
+
+    await user.save();
+
+    res.status(200).json({
+      success: true,
+      message: 'Profile updated successfully.',
+      user
+    });
+  } catch (error) {
+    console.error('Update Profile Error:', error);
+    res.status(500).json({
+      success: false,
+      message: error.message || 'Server error while updating profile.'
+    });
+  }
+};
+
+/**
+ * @desc    Public company profile & its active jobs
+ * @route   GET /api/v1/auth/company/:employerId
+ * @access  Public
+ */
+export const getCompanyProfile = async (req, res) => {
+  try {
+    const { employerId } = req.params;
+    if (!mongoose.Types.ObjectId.isValid(employerId)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Invalid company ID format.'
+      });
+    }
+
+    const employer = await User.findOne({ _id: employerId, role: 'employer' }).select(
+      'name company createdAt'
+    );
+    if (!employer) {
+      return res.status(404).json({
+        success: false,
+        message: 'Company profile not found.'
+      });
+    }
+
+    const activeJobs = await Job.find({
+      employerId,
+      status: 'active',
+      $or: [
+        { deadline: null },
+        { deadline: { $exists: false } },
+        { deadline: { $gte: new Date() } }
+      ]
+    }).sort({ createdAt: -1 });
+
+    res.status(200).json({
+      success: true,
+      data: {
+        employerId: employer._id,
+        contactName: employer.name,
+        company: employer.company,
+        activeJobs
+      }
+    });
+  } catch (error) {
+    res.status(500).json({
+      success: false,
+      message: error.message || 'Server error while fetching company profile.'
+    });
+  }
+};
+
+/**
+ * @desc    Request password reset token
+ * @route   POST /api/v1/auth/forgot-password
+ * @access  Public
+ */
+export const forgotPassword = async (req, res) => {
+  try {
+    const { email } = req.body;
+    if (!email) {
+      return res.status(400).json({
+        success: false,
+        message: 'Please provide your email address.'
+      });
+    }
+
+    const user = await User.findOne({ email: String(email).toLowerCase().trim() });
+    if (!user) {
+      // Generic response to prevent email enumeration
+      return res.status(200).json({
+        success: true,
+        message: 'If an account with that email exists, a password reset link has been generated.'
+      });
+    }
+
+    // Invalidate previous unused tokens for this user
+    await PasswordResetToken.updateMany(
+      { user: user._id, usedAt: null },
+      { usedAt: new Date() }
+    );
+
+    const rawToken = crypto.randomBytes(32).toString('hex');
+    const hashedToken = crypto.createHash('sha256').update(rawToken).digest('hex');
+
+    await PasswordResetToken.create({
+      user: user._id,
+      hashedToken,
+      expiresAt: new Date(Date.now() + 15 * 60 * 1000) // 15 minutes
+    });
+
+    const resetUrl = `${process.env.CLIENT_URL || 'http://localhost:5173'}/reset-password/${rawToken}`;
+    console.log(`🔑 Password Reset Link for ${user.email}: ${resetUrl}`);
+
+    const responseBody = {
+      success: true,
+      message: 'If an account with that email exists, a password reset link has been generated.'
+    };
+
+    // Provide reset token in non-production for local/demo testing without SMTP
+    if (process.env.NODE_ENV !== 'production') {
+      responseBody.demoResetToken = rawToken;
+    }
+
+    res.status(200).json(responseBody);
+  } catch (error) {
+    console.error('Forgot Password Error:', error);
+    res.status(500).json({
+      success: false,
+      message: error.message || 'Server error while generating reset token.'
+    });
+  }
+};
+
+/**
+ * @desc    Reset password using token
+ * @route   POST /api/v1/auth/reset-password/:token
+ * @access  Public
+ */
+export const resetPassword = async (req, res) => {
+  try {
+    const { token } = req.params;
+    const { password } = req.body;
+
+    if (!password || String(password).length < 6) {
+      return res.status(400).json({
+        success: false,
+        message: 'Password must be at least 6 characters.'
+      });
+    }
+
+    const hashedToken = crypto.createHash('sha256').update(token).digest('hex');
+    const tokenDoc = await PasswordResetToken.findOne({
+      hashedToken,
+      usedAt: null,
+      expiresAt: { $gt: new Date() }
+    });
+
+    if (!tokenDoc) {
+      return res.status(400).json({
+        success: false,
+        message: 'Invalid or expired password reset token.'
+      });
+    }
+
+    const user = await User.findById(tokenDoc.user).select('+password');
+    if (!user) {
+      return res.status(404).json({
+        success: false,
+        message: 'User account not found.'
+      });
+    }
+
+    user.password = password;
+    await user.save();
+
+    tokenDoc.usedAt = new Date();
+    await tokenDoc.save();
+
+    res.status(200).json({
+      success: true,
+      message: 'Password reset successful. You can now log in with your new password.'
+    });
+  } catch (error) {
+    console.error('Reset Password Error:', error);
+    res.status(500).json({
+      success: false,
+      message: error.message || 'Server error while resetting password.'
     });
   }
 };

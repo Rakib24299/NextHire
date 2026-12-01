@@ -192,7 +192,7 @@ export default function Jobs() {
               />
             </div>
 
-            <div className="flex items-center w-full sm:w-auto">
+            <div className="flex items-center gap-2 w-full sm:w-auto mt-2 sm:mt-0">
               <button
                 type="button"
                 onClick={() => setMobileFiltersOpen(!mobileFiltersOpen)}
@@ -222,7 +222,7 @@ export default function Jobs() {
               mobileFiltersOpen ? 'block' : 'hidden lg:block'
             }`}
           >
-            <div className="bg-white p-6 sticky top-20 space-y-6">
+            <div className="bg-white p-6 lg:sticky lg:top-20 space-y-6">
               <div className="flex items-center justify-between pb-4 border-b border-slate-100">
                 <div className="flex items-center gap-2">
                   <SlidersHorizontal className="w-4 h-4 text-slate-700" />
@@ -422,7 +422,7 @@ export default function Jobs() {
 
                 {/* Pagination Controls */}
                 {totalPages > 1 && (
-                  <div className="py-6 flex items-center justify-center gap-2 border-t border-slate-200">
+                  <div className="py-6 px-4 flex flex-wrap items-center justify-center gap-2 border-t border-slate-200">
                     <button
                       onClick={() => updateFilter('page', String(currentPage - 1))}
                       disabled={currentPage <= 1}

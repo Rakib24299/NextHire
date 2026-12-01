@@ -1,11 +1,11 @@
-import { Briefcase, Heart } from 'lucide-react';
+import { Briefcase } from 'lucide-react';
 import { Link } from 'react-router-dom';
 
 export default function Footer() {
   return (
-    <footer className="bg-white border-t border-slate-100 py-16">
+    <footer className="bg-white border-t border-slate-200 py-12">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-12 pb-12 border-b border-slate-100">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8 lg:gap-12 pb-10 border-b border-slate-100">
           
           {/* Brand Info */}
           <div className="md:col-span-1 space-y-4">
@@ -40,8 +40,8 @@ export default function Footer() {
             <ul className="space-y-2 text-sm text-slate-600">
               <li><Link to="/register" className="hover:text-blue-600 transition-colors">Post an Opening</Link></li>
               <li><Link to="/login" className="hover:text-blue-600 transition-colors">Employer Login</Link></li>
-              <li><Link to="/pricing" className="hover:text-blue-600 transition-colors">Hiring Pricing</Link></li>
-              <li><Link to="/support" className="hover:text-blue-600 transition-colors">Recruiting Support</Link></li>
+              <li><Link to="/employer/dashboard" className="hover:text-blue-600 transition-colors">Employer Dashboard</Link></li>
+              <li><Link to="/jobs" className="hover:text-blue-600 transition-colors">Browse Talent Roles</Link></li>
             </ul>
           </div>
 

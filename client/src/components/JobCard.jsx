@@ -1,8 +1,41 @@
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { MapPin, ArrowUpRight } from 'lucide-react';
+import toast from 'react-hot-toast';
+import api from '../api/axios';
+import { useAuth } from '../context/AuthContext';
+import { MapPin, ArrowUpRight, Bookmark } from 'lucide-react';
 
-export default function JobCard({ job }) {
+export default function JobCard({ job, isSaved: initialSaved = false, onToggleSave }) {
+  const { user } = useAuth();
+  const [saved, setSaved] = useState(initialSaved);
+  const [saving, setSaving] = useState(false);
+
   if (!job) return null;
+
+  const isCurrentlySaved = onToggleSave ? initialSaved : saved;
+
+  const handleBookmark = async (e) => {
+    e.preventDefault();
+    if (saving) return;
+
+    if (onToggleSave) {
+      await onToggleSave(job._id);
+      return;
+    }
+
+    try {
+      setSaving(true);
+      const res = await api.post(`/jobs/save/${job._id}`);
+      if (res.data.success) {
+        setSaved(Boolean(res.data.saved));
+        toast.success(res.data.message || (res.data.saved ? 'Job saved.' : 'Job unsaved.'));
+      }
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Failed to save job.');
+    } finally {
+      setSaving(false);
+    }
+  };
 
   // স্যালারি ফরম্যাটিং
   const formatSalary = () => {
@@ -26,30 +59,49 @@ export default function JobCard({ job }) {
       
       <div>
         {/* Top Header: Company Avatar & Meta */}
-        <div className="flex items-start justify-between gap-4 mb-4">
-          <div className="flex items-center gap-3">
-            <div className="w-12 h-12 rounded-2xl bg-slate-100 border border-slate-200 flex items-center justify-center font-bold text-slate-800 text-lg shadow-inner group-hover:scale-105 transition-transform duration-200">
+        <div className="flex items-start justify-between gap-3 mb-4">
+          <div className="flex items-center gap-3 flex-1 min-w-0">
+            <div className="w-12 h-12 rounded-2xl bg-slate-100 border border-slate-200 flex items-center justify-center font-bold text-slate-800 text-lg shadow-inner shrink-0 group-hover:scale-105 transition-transform duration-200">
               {job.companyLogo ? (
                 <img src={job.companyLogo} alt={job.companyName} className="w-full h-full object-cover rounded-2xl" />
               ) : (
                 companyInitial
               )}
             </div>
-            <div>
-              <h4 className="font-semibold text-slate-900 text-sm flex items-center gap-1.5">
+            <div className="min-w-0">
+              <h4 className="font-semibold text-slate-900 text-sm truncate">
                 {job.companyName}
               </h4>
-              <p className="text-xs text-slate-500 flex items-center gap-1 mt-0.5">
-                <MapPin className="w-3 h-3 text-slate-400" />
-                <span>{job.location}</span>
+              <p className="text-xs text-slate-500 flex items-center gap-1 mt-0.5 truncate">
+                <MapPin className="w-3 h-3 text-slate-400 shrink-0" />
+                <span className="truncate">{job.location}</span>
               </p>
             </div>
           </div>
 
-          {/* Workplace Badge */}
-          <span className="capitalize text-xs font-semibold px-2.5 py-1 rounded-full bg-slate-100 text-slate-600 border border-slate-200/60">
-            {job.workplaceType || 'Onsite'}
-          </span>
+          {/* Workplace Badge & Bookmark */}
+          <div className="flex items-center gap-2 shrink-0">
+            <span className="capitalize text-xs font-semibold px-2.5 py-1 rounded-full bg-slate-100 text-slate-600 border border-slate-200/60">
+              {job.workplaceType || 'Onsite'}
+            </span>
+
+            {user?.role === 'seeker' && (
+              <button
+                type="button"
+                onClick={handleBookmark}
+                disabled={saving}
+                aria-label={isCurrentlySaved ? 'Remove from saved jobs' : 'Save job'}
+                title={isCurrentlySaved ? 'Remove from saved jobs' : 'Save job'}
+                className={`p-2 rounded-full border transition-colors cursor-pointer ${
+                  isCurrentlySaved
+                    ? 'bg-blue-50 border-blue-200 text-blue-600'
+                    : 'bg-white border-slate-200 text-slate-400 hover:text-slate-700 hover:bg-slate-100'
+                }`}
+              >
+                <Bookmark className={`w-4 h-4 ${isCurrentlySaved ? 'fill-current' : ''}`} />
+              </button>
+            )}
+          </div>
         </div>
 
         {/* Job Title & Snippet */}
@@ -79,7 +131,7 @@ export default function JobCard({ job }) {
       </div>
 
       {/* Bottom Footer: Salary & Action Button */}
-      <div className="pt-4 border-t border-slate-100 flex items-center justify-between">
+      <div className="pt-4 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3">
         <div>
           <p className="text-[10px] uppercase font-bold tracking-wider text-slate-400">Salary</p>
           <p className="text-xs font-bold text-slate-800">{formatSalary()}</p>

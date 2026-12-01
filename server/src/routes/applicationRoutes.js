@@ -3,7 +3,8 @@ import {
   applyToJob,
   getMyApplications,
   getJobApplicants,
-  updateApplicationStatus
+  updateApplicationStatus,
+  withdrawApplication
 } from '../controllers/applicationController.js';
 import { protect, authorizeRoles } from '../middlewares/authMiddleware.js';
 
@@ -20,5 +21,8 @@ router.get('/job/:jobId', protect, authorizeRoles('employer', 'admin'), getJobAp
 
 // ৪. রিক্রুটার রুট: কোনো প্রার্থীর আবেদনের স্ট্যাটাস পরিবর্তন করা (Shortlisted/Rejected)
 router.patch('/:applicationId/status', protect, authorizeRoles('employer', 'admin'), updateApplicationStatus);
+
+// ৫. ক্যান্ডিডেট রুট: নিজের আবেদন প্রত্যাহার/ডিলিট করা
+router.delete('/:applicationId', protect, authorizeRoles('seeker'), withdrawApplication);
 
 export default router;

@@ -14,6 +14,7 @@ import {
   Briefcase,
   Lock,
   Unlock,
+  Pencil,
 } from 'lucide-react';
 
 const INITIAL_JOB_FORM = {
@@ -42,8 +43,9 @@ export default function EmployerDashboard() {
   const [error, setError] = useState('');
   const [reloadTick, setReloadTick] = useState(0);
 
-  // Post Job Modal state
+  // Post / Edit Job Modal state
   const [isPostModalOpen, setIsPostModalOpen] = useState(false);
+  const [editingJobId, setEditingJobId] = useState(null);
   const [formData, setFormData] = useState(INITIAL_JOB_FORM);
   const [posting, setPosting] = useState(false);
 
@@ -86,6 +88,7 @@ export default function EmployerDashboard() {
   };
 
   const openPostModal = () => {
+    setEditingJobId(null);
     setFormData({
       ...INITIAL_JOB_FORM,
       companyName: user?.company?.name || '',
@@ -93,7 +96,27 @@ export default function EmployerDashboard() {
     setIsPostModalOpen(true);
   };
 
-  const handlePostJob = async (e) => {
+  const openEditModal = (job) => {
+    setEditingJobId(job._id);
+    setFormData({
+      title: job.title || '',
+      companyName: job.companyName || '',
+      location: job.location || '',
+      jobType: job.jobType || 'full-time',
+      workplaceType: job.workplaceType || 'onsite',
+      experienceLevel: job.experienceLevel || 'fresher',
+      salaryMin: job.salary?.min ? String(job.salary.min) : '',
+      salaryMax: job.salary?.max ? String(job.salary.max) : '',
+      currency: job.salary?.currency || 'BDT',
+      isNegotiable: Boolean(job.salary?.isNegotiable),
+      skillsRequired: Array.isArray(job.skillsRequired) ? job.skillsRequired.join(', ') : '',
+      deadline: job.deadline ? new Date(job.deadline).toISOString().split('T')[0] : '',
+      description: job.description || '',
+    });
+    setIsPostModalOpen(true);
+  };
+
+  const handleSaveJob = async (e) => {
     e.preventDefault();
     try {
       setPosting(true);
@@ -118,15 +141,28 @@ export default function EmployerDashboard() {
         deadline: formData.deadline || null,
       };
 
-      const res = await api.post('/jobs', payload);
-      if (res.data.success) {
-        toast.success(res.data.message || 'Job posted successfully!');
-        setJobs((prev) => [res.data.data, ...prev]);
-        setIsPostModalOpen(false);
-        setFormData(INITIAL_JOB_FORM);
+      if (editingJobId) {
+        const res = await api.put(`/jobs/${editingJobId}`, payload);
+        if (res.data.success) {
+          toast.success(res.data.message || 'Job updated successfully!');
+          setJobs((prev) =>
+            prev.map((j) => (j._id === editingJobId ? res.data.data : j))
+          );
+          setIsPostModalOpen(false);
+          setEditingJobId(null);
+          setFormData(INITIAL_JOB_FORM);
+        }
+      } else {
+        const res = await api.post('/jobs', payload);
+        if (res.data.success) {
+          toast.success(res.data.message || 'Job posted successfully!');
+          setJobs((prev) => [res.data.data, ...prev]);
+          setIsPostModalOpen(false);
+          setFormData(INITIAL_JOB_FORM);
+        }
       }
     } catch (err) {
-      toast.error(err.response?.data?.message || 'Failed to post job.');
+      toast.error(err.response?.data?.message || 'Failed to save job.');
     } finally {
       setPosting(false);
     }
@@ -153,7 +189,13 @@ export default function EmployerDashboard() {
       const res = await api.delete(`/jobs/${jobId}`);
       if (res.data.success) {
         toast.success(res.data.message || 'Job deleted.');
-        setJobs((prev) => prev.filter((j) => j._id !== jobId));
+        if (res.data.archived) {
+          setJobs((prev) =>
+            prev.map((j) => (j._id === jobId ? { ...j, status: 'closed' } : j))
+          );
+        } else {
+          setJobs((prev) => prev.filter((j) => j._id !== jobId));
+        }
       }
     } catch (err) {
       toast.error(err.response?.data?.message || 'Failed to delete job.');
@@ -334,6 +376,15 @@ export default function EmployerDashboard() {
                   </button>
 
                   <button
+                    onClick={() => openEditModal(job)}
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full border border-slate-200 bg-white hover:bg-slate-100 text-xs font-semibold text-slate-700 transition-colors cursor-pointer"
+                    title="Edit job"
+                  >
+                    <Pencil className="w-3.5 h-3.5 text-slate-500" />
+                    <span>Edit</span>
+                  </button>
+
+                  <button
                     onClick={() => handleToggleJobStatus(job)}
                     className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full border border-slate-200 bg-white hover:bg-slate-100 text-xs font-semibold text-slate-700 transition-colors cursor-pointer"
                     title={job.status === 'active' ? 'Close job' : 'Reopen job'}
@@ -378,12 +429,16 @@ export default function EmployerDashboard() {
               <X className="w-4 h-4" />
             </button>
 
-            <h2 className="text-xl font-extrabold text-slate-900 mb-1">Post a New Job</h2>
+            <h2 className="text-xl font-extrabold text-slate-900 mb-1">
+              {editingJobId ? 'Edit Job Listing' : 'Post a New Job'}
+            </h2>
             <p className="text-xs text-slate-500 mb-6">
-              Fill in the role details to publish on NextHire.
+              {editingJobId
+                ? 'Update the role details below.'
+                : 'Fill in the role details to publish on NextHire.'}
             </p>
 
-            <form onSubmit={handlePostJob} className="space-y-4">
+            <form onSubmit={handleSaveJob} className="space-y-4">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">
@@ -588,7 +643,13 @@ export default function EmployerDashboard() {
                   disabled={posting}
                   className="px-6 py-2.5 rounded-full bg-slate-900 hover:bg-blue-600 text-white text-xs font-semibold transition-colors disabled:opacity-50 cursor-pointer"
                 >
-                  {posting ? 'Publishing...' : 'Publish Job'}
+                  {posting
+                    ? editingJobId
+                      ? 'Saving...'
+                      : 'Publishing...'
+                    : editingJobId
+                      ? 'Save Changes'
+                      : 'Publish Job'}
                 </button>
               </div>
             </form>
