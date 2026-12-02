@@ -64,7 +64,7 @@ export default function ForgotPassword() {
           <button
             type="submit"
             disabled={submitting}
-            className="w-full py-3 rounded-full bg-slate-900 hover:bg-blue-600 text-white text-sm font-semibold transition-colors flex items-center justify-center gap-2 disabled:opacity-50 cursor-pointer"
+            className="w-full py-3 rounded-full bg-slate-900 hover:bg-slate-700 text-white text-sm font-semibold transition-colors flex items-center justify-center gap-2 disabled:opacity-50 cursor-pointer"
           >
             <span>{submitting ? 'Generating...' : 'Send Reset Link'}</span>
             <ArrowRight className="w-4 h-4" />
@@ -88,7 +88,7 @@ export default function ForgotPassword() {
         <div className="p-6 text-center">
           <Link
             to="/login"
-            className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-700 hover:text-blue-600"
+            className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-700 hover:text-slate-600"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
             <span>Back to Sign In</span>

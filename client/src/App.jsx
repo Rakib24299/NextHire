@@ -13,6 +13,8 @@ import ForgotPassword from './pages/ForgotPassword';
 import ResetPassword from './pages/ResetPassword';
 import SeekerDashboard from './pages/SeekerDashboard';
 import SavedJobs from './pages/SavedJobs';
+import MyApplications from './pages/MyApplications';
+import JobHistory from './pages/JobHistory';
 import EmployerDashboard from './pages/EmployerDashboard';
 import Profile from './pages/Profile';
 import CompanyDetails from './pages/CompanyDetails';
@@ -69,6 +71,14 @@ export default function App() {
                 }
               />
               <Route
+                path="/history"
+                element={
+                  <ProtectedRoute>
+                    <JobHistory />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
                 path="/seeker/dashboard"
                 element={
                   <ProtectedRoute allowedRole="seeker">
@@ -81,6 +91,14 @@ export default function App() {
                 element={
                   <ProtectedRoute allowedRole="seeker">
                     <SavedJobs />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/seeker/applications"
+                element={
+                  <ProtectedRoute allowedRole="seeker">
+                    <MyApplications />
                   </ProtectedRoute>
                 }
               />

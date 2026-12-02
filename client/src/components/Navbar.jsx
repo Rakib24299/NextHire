@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import api from '../api/axios';
 import { useAuth } from '../context/AuthContext';
-import { Briefcase, Menu, X, ArrowUpRight, LogOut, LayoutDashboard, Bell, User } from 'lucide-react';
+import { Briefcase, Menu, X, ArrowUpRight, LogOut, Bell, User } from 'lucide-react';
 
 export default function Navbar() {
   const { user, logout } = useAuth();
@@ -50,7 +50,16 @@ export default function Navbar() {
         <div className="flex items-center justify-between h-20">
           
           {/* Logo */}
-          <Link to="/" className="flex items-center gap-2 group">
+          <Link
+            to={
+              user
+                ? user.role === 'employer'
+                  ? '/employer/dashboard'
+                  : '/seeker/dashboard'
+                : '/'
+            }
+            className="flex items-center gap-2 group"
+          >
             <div className="w-10 h-10 rounded-xl bg-slate-900 flex items-center justify-center text-white shadow-md group-hover:scale-105 transition-transform duration-200">
               <Briefcase className="w-5 h-5 text-blue-400" />
             </div>
@@ -88,20 +97,43 @@ export default function Navbar() {
             {user ? (
               <div className="flex items-center gap-2.5 relative">
                 {user.role === 'seeker' && (
-                  <Link
-                    to="/seeker/saved-jobs"
-                    className="px-3.5 py-2 rounded-full border border-slate-200 hover:border-slate-300 text-xs font-semibold text-slate-700 hover:text-slate-900 transition-all bg-white"
-                  >
-                    Saved
-                  </Link>
+                  <>
+                    <Link
+                      to="/seeker/applications"
+                      className="px-3.5 py-2 rounded-full border border-slate-200 hover:border-slate-300 text-xs font-semibold text-slate-700 hover:text-slate-900 transition-all bg-white"
+                    >
+                      Applied
+                    </Link>
+                    <Link
+                      to="/seeker/saved-jobs"
+                      className="px-3.5 py-2 rounded-full border border-slate-200 hover:border-slate-300 text-xs font-semibold text-slate-700 hover:text-slate-900 transition-all bg-white"
+                    >
+                      Saved
+                    </Link>
+                  </>
                 )}
 
                 <Link
+                  to="/history"
+                  className="px-3.5 py-2 rounded-full border border-slate-200 hover:border-slate-300 text-xs font-semibold text-slate-700 hover:text-slate-900 transition-all bg-white"
+                >
+                  History
+                </Link>
+
+                <Link
                   to="/profile"
-                  className="p-2 rounded-full border border-slate-200 hover:bg-slate-100 text-slate-600 hover:text-slate-900 transition-colors bg-white"
+                  className="w-9 h-9 rounded-full border border-slate-200 hover:bg-slate-100 text-slate-600 hover:text-slate-900 transition-colors bg-white flex items-center justify-center overflow-hidden"
                   title="Profile"
                 >
-                  <User className="w-4 h-4" />
+                  {(user.role === 'employer' ? user.company?.logo : user.profile?.avatar) ? (
+                    <img
+                      src={user.role === 'employer' ? user.company.logo : user.profile.avatar}
+                      alt={user.name}
+                      className="w-full h-full object-cover"
+                    />
+                  ) : (
+                    <User className="w-4 h-4" />
+                  )}
                 </Link>
 
                 {/* Notification Bell Dropdown */}
@@ -127,7 +159,7 @@ export default function Navbar() {
                         <Link
                           to="/notifications"
                           onClick={() => setNotifOpen(false)}
-                          className="text-[11px] font-semibold text-blue-600 hover:text-blue-700"
+                          className="text-[11px] font-semibold text-blue-600 hover:text-slate-800"
                         >
                           View all
                         </Link>
@@ -158,14 +190,6 @@ export default function Navbar() {
                     </div>
                   )}
                 </div>
-
-                <Link
-                  to={user.role === 'employer' ? '/employer/dashboard' : '/seeker/dashboard'}
-                  className="flex items-center gap-2 px-4 py-2 rounded-full border border-slate-200 hover:border-slate-300 text-xs font-semibold text-slate-700 hover:text-slate-900 transition-all bg-white"
-                >
-                  <LayoutDashboard className="w-4 h-4 text-blue-600" />
-                  <span>Dashboard</span>
-                </Link>
 
                 <button
                   onClick={handleLogout}
@@ -236,13 +260,22 @@ export default function Navbar() {
             {user ? (
               <>
                 {user.role === 'seeker' && (
-                  <Link
-                    to="/seeker/saved-jobs"
-                    onClick={() => setMobileMenuOpen(false)}
-                    className="w-full text-center py-2.5 rounded-full border border-slate-200 text-slate-700 font-medium text-sm"
-                  >
-                    Saved Jobs
-                  </Link>
+                  <>
+                    <Link
+                      to="/seeker/applications"
+                      onClick={() => setMobileMenuOpen(false)}
+                      className="w-full text-center py-2.5 rounded-full border border-slate-200 text-slate-700 font-medium text-sm"
+                    >
+                      Applied Jobs
+                    </Link>
+                    <Link
+                      to="/seeker/saved-jobs"
+                      onClick={() => setMobileMenuOpen(false)}
+                      className="w-full text-center py-2.5 rounded-full border border-slate-200 text-slate-700 font-medium text-sm"
+                    >
+                      Saved Jobs
+                    </Link>
+                  </>
                 )}
                 <Link
                   to="/profile"
@@ -259,11 +292,11 @@ export default function Navbar() {
                   Notifications {unreadCount > 0 ? `(${unreadCount})` : ''}
                 </Link>
                 <Link
-                  to={user.role === 'employer' ? '/employer/dashboard' : '/seeker/dashboard'}
+                  to="/history"
                   onClick={() => setMobileMenuOpen(false)}
-                  className="w-full text-center py-2.5 rounded-full bg-blue-50 text-blue-700 font-medium text-sm"
+                  className="w-full text-center py-2.5 rounded-full border border-slate-200 text-slate-700 font-medium text-sm"
                 >
-                  Dashboard ({user.name})
+                  Expired Jobs History
                 </Link>
                 <button
                   onClick={() => {

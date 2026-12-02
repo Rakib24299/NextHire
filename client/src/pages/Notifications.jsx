@@ -171,7 +171,7 @@ export default function Notifications() {
                       onClick={() => {
                         if (!item.isRead) handleMarkRead(item._id);
                       }}
-                      className="inline-flex items-center gap-1 px-4 py-1.5 rounded-full bg-slate-900 hover:bg-blue-600 text-white text-xs font-semibold transition-colors"
+                      className="inline-flex items-center gap-1 px-4 py-1.5 rounded-full bg-slate-900 hover:bg-slate-700 text-white text-xs font-semibold transition-colors"
                     >
                       <span>View</span>
                       <ArrowRight className="w-3 h-3" />

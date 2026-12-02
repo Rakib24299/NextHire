@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import api from '../api/axios';
 import { useAuth } from '../context/AuthContext';
-import { Save, ExternalLink, User, Building2 } from 'lucide-react';
+import { Save, ExternalLink, User, Building2, Upload } from 'lucide-react';
 
 export default function Profile() {
   const { user, updateUser } = useAuth();
@@ -11,6 +11,7 @@ export default function Profile() {
 
   const [name, setName] = useState(user?.name || '');
   const [saving, setSaving] = useState(false);
+  const [uploadingField, setUploadingField] = useState('');
 
   // Seeker profile fields
   const [profile, setProfile] = useState({
@@ -42,6 +43,39 @@ export default function Profile() {
     twitterUrl: user?.company?.twitterUrl || '',
     description: user?.company?.description || '',
   });
+
+  const handleFileUpload = async (file, target) => {
+    if (!file) return;
+    const form = new FormData();
+    form.append('file', file);
+    try {
+      setUploadingField(target);
+      const res = await api.post('/upload', form, {
+        headers: { 'Content-Type': 'multipart/form-data' },
+      });
+      if (res.data.success && res.data.url) {
+        const uploadedUrl = res.data.url;
+        if (target === 'avatar') {
+          setProfile((p) => ({ ...p, avatar: uploadedUrl }));
+          const saveRes = await api.put('/auth/profile', { profile: { avatar: uploadedUrl } });
+          if (saveRes.data.success) updateUser(saveRes.data.user);
+        } else if (target === 'resumeUrl') {
+          setProfile((p) => ({ ...p, resumeUrl: uploadedUrl }));
+          const saveRes = await api.put('/auth/profile', { profile: { resumeUrl: uploadedUrl } });
+          if (saveRes.data.success) updateUser(saveRes.data.user);
+        } else if (target === 'companyLogo') {
+          setCompany((c) => ({ ...c, logo: uploadedUrl }));
+          const saveRes = await api.put('/auth/profile', { company: { logo: uploadedUrl } });
+          if (saveRes.data.success) updateUser(saveRes.data.user);
+        }
+        toast.success('Uploaded & saved!');
+      }
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Upload failed.');
+    } finally {
+      setUploadingField('');
+    }
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -81,9 +115,19 @@ export default function Profile() {
       <div className="max-w-4xl mx-auto border-x border-b border-slate-200 bg-white">
         {/* Header */}
         <div className="p-6 sm:p-8 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
-            <div className="w-12 h-12 rounded-2xl bg-slate-900 text-white flex items-center justify-center shrink-0">
-              {isEmployer ? <Building2 className="w-5 h-5" /> : <User className="w-5 h-5" />}
+          <div className="flex items-center gap-4">
+            <div className="w-16 h-16 rounded-full bg-slate-900 border border-slate-200 text-white flex items-center justify-center shrink-0 overflow-hidden">
+              {(isEmployer ? company.logo : profile.avatar) ? (
+                <img
+                  src={isEmployer ? company.logo : profile.avatar}
+                  alt={user?.name || 'Profile'}
+                  className="w-full h-full object-cover"
+                />
+              ) : isEmployer ? (
+                <Building2 className="w-6 h-6" />
+              ) : (
+                <User className="w-6 h-6" />
+              )}
             </div>
             <div>
               <p className="text-xs font-bold uppercase tracking-wider text-slate-400">
@@ -167,13 +211,26 @@ export default function Profile() {
                   <label className="block text-xs font-semibold text-slate-600 mb-1.5">
                     Company Logo URL
                   </label>
-                  <input
-                    type="url"
-                    value={company.logo}
-                    onChange={(e) => setCompany({ ...company, logo: e.target.value })}
-                    placeholder="https://..."
-                    className="w-full px-4 py-2.5 border border-slate-200 bg-slate-50 text-sm focus:outline-none focus:border-slate-400"
-                  />
+                  <div className="flex gap-2">
+                    <input
+                      type="url"
+                      value={company.logo}
+                      onChange={(e) => setCompany({ ...company, logo: e.target.value })}
+                      placeholder="https://..."
+                      className="flex-1 min-w-0 px-4 py-2.5 border border-slate-200 bg-slate-50 text-sm focus:outline-none focus:border-slate-400"
+                    />
+                    <label className="inline-flex items-center gap-1.5 px-3.5 py-2.5 border border-slate-200 bg-white hover:bg-slate-100 text-xs font-semibold text-slate-700 cursor-pointer shrink-0">
+                      <Upload className="w-3.5 h-3.5" />
+                      <span>{uploadingField === 'companyLogo' ? '...' : 'Upload'}</span>
+                      <input
+                        type="file"
+                        accept="image/*"
+                        className="hidden"
+                        disabled={uploadingField === 'companyLogo'}
+                        onChange={(e) => handleFileUpload(e.target.files?.[0], 'companyLogo')}
+                      />
+                    </label>
+                  </div>
                 </div>
 
                 <div>
@@ -307,26 +364,52 @@ export default function Profile() {
                     <label className="block text-xs font-semibold text-slate-600 mb-1.5">
                       Profile Picture URL
                     </label>
-                    <input
-                      type="url"
-                      value={profile.avatar}
-                      onChange={(e) => setProfile({ ...profile, avatar: e.target.value })}
-                      placeholder="https://..."
-                      className="w-full px-4 py-2.5 border border-slate-200 bg-slate-50 text-sm focus:outline-none focus:border-slate-400"
-                    />
+                    <div className="flex gap-2">
+                      <input
+                        type="url"
+                        value={profile.avatar}
+                        onChange={(e) => setProfile({ ...profile, avatar: e.target.value })}
+                        placeholder="https://..."
+                        className="flex-1 min-w-0 px-4 py-2.5 border border-slate-200 bg-slate-50 text-sm focus:outline-none focus:border-slate-400"
+                      />
+                      <label className="inline-flex items-center gap-1.5 px-3.5 py-2.5 border border-slate-200 bg-white hover:bg-slate-100 text-xs font-semibold text-slate-700 cursor-pointer shrink-0">
+                        <Upload className="w-3.5 h-3.5" />
+                        <span>{uploadingField === 'avatar' ? '...' : 'Upload'}</span>
+                        <input
+                          type="file"
+                          accept="image/*"
+                          className="hidden"
+                          disabled={uploadingField === 'avatar'}
+                          onChange={(e) => handleFileUpload(e.target.files?.[0], 'avatar')}
+                        />
+                      </label>
+                    </div>
                   </div>
 
                   <div>
                     <label className="block text-xs font-semibold text-slate-600 mb-1.5">
                       Default Resume PDF URL
                     </label>
-                    <input
-                      type="url"
-                      value={profile.resumeUrl}
-                      onChange={(e) => setProfile({ ...profile, resumeUrl: e.target.value })}
-                      placeholder="https://drive.google.com/..."
-                      className="w-full px-4 py-2.5 border border-slate-200 bg-slate-50 text-sm focus:outline-none focus:border-slate-400"
-                    />
+                    <div className="flex gap-2">
+                      <input
+                        type="url"
+                        value={profile.resumeUrl}
+                        onChange={(e) => setProfile({ ...profile, resumeUrl: e.target.value })}
+                        placeholder="https://drive.google.com/..."
+                        className="flex-1 min-w-0 px-4 py-2.5 border border-slate-200 bg-slate-50 text-sm focus:outline-none focus:border-slate-400"
+                      />
+                      <label className="inline-flex items-center gap-1.5 px-3.5 py-2.5 border border-slate-200 bg-white hover:bg-slate-100 text-xs font-semibold text-slate-700 cursor-pointer shrink-0">
+                        <Upload className="w-3.5 h-3.5" />
+                        <span>{uploadingField === 'resumeUrl' ? '...' : 'PDF'}</span>
+                        <input
+                          type="file"
+                          accept="application/pdf"
+                          className="hidden"
+                          disabled={uploadingField === 'resumeUrl'}
+                          onChange={(e) => handleFileUpload(e.target.files?.[0], 'resumeUrl')}
+                        />
+                      </label>
+                    </div>
                   </div>
                 </div>
 
@@ -486,7 +569,7 @@ export default function Profile() {
             <button
               type="submit"
               disabled={saving}
-              className="inline-flex items-center gap-2 px-7 py-3 rounded-full bg-slate-900 hover:bg-blue-600 text-white text-xs font-semibold transition-colors disabled:opacity-50 cursor-pointer"
+              className="inline-flex items-center gap-2 px-7 py-3 rounded-full bg-slate-900 hover:bg-slate-700 text-white text-xs font-semibold transition-colors disabled:opacity-50 cursor-pointer"
             >
               <Save className="w-4 h-4" />
               <span>{saving ? 'Saving...' : 'Save Changes'}</span>

@@ -2,8 +2,7 @@ import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import api from '../api/axios';
-import JobCard from '../components/JobCard';
-import { Bookmark, ArrowRight } from 'lucide-react';
+import { Bookmark, ArrowRight, MapPin } from 'lucide-react';
 
 export default function SavedJobs() {
   const [jobs, setJobs] = useState([]);
@@ -81,7 +80,7 @@ export default function SavedJobs() {
             </Link>
             <Link
               to="/jobs"
-              className="inline-flex items-center gap-2 px-6 py-2.5 rounded-full bg-slate-900 hover:bg-blue-600 text-white text-xs font-semibold transition-colors"
+              className="inline-flex items-center gap-2 px-6 py-2.5 rounded-full bg-slate-900 hover:bg-slate-700 text-white text-xs font-semibold transition-colors"
             >
               <span>Browse Jobs</span>
               <ArrowRight className="w-3.5 h-3.5" />
@@ -93,7 +92,7 @@ export default function SavedJobs() {
         {loading ? (
           <div className="divide-y divide-slate-200">
             {[1, 2, 3].map((n) => (
-              <div key={n} className="p-6 h-40 animate-pulse space-y-3">
+              <div key={n} className="p-6 h-24 animate-pulse space-y-3">
                 <div className="h-4 bg-slate-200 rounded w-1/3" />
                 <div className="h-3 bg-slate-100 rounded w-1/2" />
               </div>
@@ -104,7 +103,7 @@ export default function SavedJobs() {
             <p className="text-sm font-semibold text-red-600 mb-4">{error}</p>
             <button
               onClick={handleRetry}
-              className="px-6 py-2 rounded-full bg-slate-900 text-white text-xs font-semibold hover:bg-blue-600 cursor-pointer"
+              className="px-6 py-2 rounded-full bg-slate-900 text-white text-xs font-semibold hover:bg-slate-700 cursor-pointer"
             >
               Try Again
             </button>
@@ -120,21 +119,94 @@ export default function SavedJobs() {
             </p>
             <Link
               to="/jobs"
-              className="inline-flex items-center gap-2 px-6 py-2.5 rounded-full bg-slate-900 text-white text-xs font-semibold hover:bg-blue-600"
+              className="inline-flex items-center gap-2 px-6 py-2.5 rounded-full bg-slate-900 text-white text-xs font-semibold hover:bg-slate-700"
             >
               Explore Open Jobs
             </Link>
           </div>
         ) : (
-          <div className="flex flex-col">
-            {jobs.map((job) => (
-              <JobCard
-                key={job._id}
-                job={job}
-                isSaved={true}
-                onToggleSave={handleToggleSave}
-              />
-            ))}
+          <div className="divide-y divide-slate-200">
+            {jobs.map((job) => {
+              const salaryText = job.salary?.isNegotiable
+                ? 'Negotiable'
+                : job.salary?.min || job.salary?.max
+                  ? `${job.salary.min ? Number(job.salary.min).toLocaleString() : ''}${job.salary.min && job.salary.max ? ' - ' : ''}${job.salary.max ? Number(job.salary.max).toLocaleString() : ''} ${job.salary.currency || 'BDT'}`
+                  : 'Competitive';
+
+              return (
+                <div
+                  key={job._id}
+                  className="p-6 hover:bg-slate-50/80 transition-colors flex flex-col md:flex-row md:items-center justify-between gap-4"
+                >
+                  <div className="flex items-start gap-3.5 min-w-0 flex-1">
+                    <div className="w-10 h-10 rounded-full bg-slate-100 border border-slate-200 flex items-center justify-center font-bold text-slate-800 text-sm shrink-0 overflow-hidden">
+                      {job.companyLogo ? (
+                        <img
+                          src={job.companyLogo}
+                          alt={job.companyName}
+                          className="w-full h-full object-cover"
+                        />
+                      ) : (
+                        (job.companyName || 'C').charAt(0).toUpperCase()
+                      )}
+                    </div>
+
+                    <div className="space-y-1.5 min-w-0">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <Link
+                          to={`/jobs/${job._id}`}
+                          className="text-base font-bold text-slate-900 hover:text-slate-600 transition-colors"
+                        >
+                          {job.title}
+                        </Link>
+                        {job.jobType && (
+                          <span className="capitalize text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-200/60">
+                            {job.jobType}
+                          </span>
+                        )}
+                        {job.workplaceType && (
+                          <span className="capitalize text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600 border border-slate-200">
+                            {job.workplaceType}
+                          </span>
+                        )}
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-3 text-xs text-slate-500">
+                        <span className="font-semibold text-slate-700">{job.companyName}</span>
+                        <span className="inline-flex items-center gap-1">
+                          <MapPin className="w-3 h-3 text-slate-400" />
+                          {job.location}
+                        </span>
+                        <span>{salaryText}</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="text-xs font-medium text-slate-500 md:text-center shrink-0">
+                    Posted {new Date(job.createdAt).toLocaleDateString()}
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => handleToggleSave(job._id)}
+                      className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full border bg-blue-50 border-blue-200 text-blue-700 hover:bg-slate-200 text-xs font-semibold transition-colors cursor-pointer"
+                    >
+                      <Bookmark className="w-3.5 h-3.5 fill-current" />
+                      <span>Saved</span>
+                    </button>
+
+                    <Link
+                      to={`/jobs/${job._id}`}
+                      className="inline-flex items-center gap-1.5 px-5 py-2 rounded-full bg-slate-900 hover:bg-slate-700 text-white text-xs font-semibold transition-colors"
+                    >
+                      <span>View &amp; Apply</span>
+                      <ArrowRight className="w-3.5 h-3.5" />
+                    </Link>
+                  </div>
+                </div>
+              );
+            })}
           </div>
         )}
       </div>

@@ -61,9 +61,9 @@ export default function JobCard({ job, isSaved: initialSaved = false, onToggleSa
         {/* Top Header: Company Avatar & Meta */}
         <div className="flex items-start justify-between gap-3 mb-4">
           <div className="flex items-center gap-3 flex-1 min-w-0">
-            <div className="w-12 h-12 rounded-2xl bg-slate-100 border border-slate-200 flex items-center justify-center font-bold text-slate-800 text-lg shadow-inner shrink-0 group-hover:scale-105 transition-transform duration-200">
+            <div className="w-12 h-12 rounded-full bg-slate-100 border border-slate-200 flex items-center justify-center font-bold text-slate-800 text-lg shadow-inner shrink-0 overflow-hidden group-hover:scale-105 transition-transform duration-200">
               {job.companyLogo ? (
-                <img src={job.companyLogo} alt={job.companyName} className="w-full h-full object-cover rounded-2xl" />
+                <img src={job.companyLogo} alt={job.companyName} className="w-full h-full object-cover" />
               ) : (
                 companyInitial
               )}
@@ -106,7 +106,7 @@ export default function JobCard({ job, isSaved: initialSaved = false, onToggleSa
 
         {/* Job Title & Snippet */}
         <Link to={`/jobs/${job._id}`} className="block">
-          <h3 className="text-lg font-bold text-slate-900 group-hover:text-blue-600 transition-colors line-clamp-1 mb-2">
+          <h3 className="text-lg font-bold text-slate-900 group-hover:text-slate-600 transition-colors line-clamp-1 mb-2">
             {job.title}
           </h3>
           <p className="text-xs text-slate-500 line-clamp-2 leading-relaxed mb-4">
@@ -139,7 +139,7 @@ export default function JobCard({ job, isSaved: initialSaved = false, onToggleSa
 
         <Link
           to={`/jobs/${job._id}`}
-          className="flex items-center gap-1.5 px-4 py-2 rounded-full bg-slate-900 group-hover:bg-blue-600 text-white text-xs font-semibold transition-all duration-200 shadow-sm"
+          className="flex items-center gap-1.5 px-4 py-2 rounded-full bg-slate-900 group-hover:bg-slate-700 text-white text-xs font-semibold transition-all duration-200 shadow-sm"
         >
           <span>View Details</span>
           <ArrowUpRight className="w-3.5 h-3.5" />

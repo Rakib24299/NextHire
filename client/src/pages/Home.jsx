@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
+import CategorySection from '../components/CategorySection';
 import {
   Search,
   MapPin,
@@ -132,7 +133,7 @@ export default function Home() {
 
           <button
             type="submit"
-            className="w-full sm:w-auto px-8 py-3.5 rounded-full bg-slate-900 hover:bg-blue-600 text-white text-sm font-semibold tracking-wide transition-all duration-200 flex items-center justify-center gap-2 group cursor-pointer mt-2 sm:mt-0"
+            className="w-full sm:w-auto px-8 py-3.5 rounded-full bg-slate-900 hover:bg-slate-700 text-white text-sm font-semibold tracking-wide transition-all duration-200 flex items-center justify-center gap-2 group cursor-pointer mt-2 sm:mt-0"
           >
             <span>Search Jobs</span>
             <ArrowRight className="w-4 h-4 text-slate-300 group-hover:translate-x-1 transition-transform" />
@@ -154,7 +155,7 @@ export default function Home() {
                 className="flex-1 p-5 sm:p-6 flex items-center justify-between hover:bg-slate-900 transition-colors group"
               >
                 <div className="flex items-center gap-3">
-                  <div className="w-9 h-9 rounded-xl bg-slate-900 border border-slate-800 group-hover:border-blue-500/50 flex items-center justify-center text-blue-400 transition-colors">
+                  <div className="w-9 h-9 rounded-xl bg-slate-900 border border-slate-800 group-hover:border-slate-600 flex items-center justify-center text-blue-400 transition-colors">
                     <Icon className="w-4 h-4" />
                   </div>
                   <span className="text-sm font-bold tracking-wide">{cat.label}</span>
@@ -167,10 +168,10 @@ export default function Home() {
       </section>
 
       {/* ============================================================== */}
-      {/* HOW NEXTHIRE WORKS (4-Step Visitor Overview — Flush, No Gap)   */}
+      {/* HOW NEXTHIRE WORKS (4-Step Visitor Overview — Clean, No Border)*/}
       {/* ============================================================== */}
-      <section className="max-w-7xl mx-auto border-x border-b border-slate-200 bg-white">
-        <div className="p-6 sm:p-8 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+      <section className="max-w-7xl mx-auto border-b border-slate-200 bg-white">
+        <div className="p-6 sm:p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
             How NextHire Works
           </h2>
@@ -179,7 +180,7 @@ export default function Home() {
           </span>
         </div>
 
-        <div className="flex flex-col md:flex-row divide-y md:divide-y-0 md:divide-x divide-slate-200">
+        <div className="flex flex-col md:flex-row">
           {HOW_IT_WORKS.map((item) => {
             const Icon = item.icon;
             return (
@@ -187,7 +188,7 @@ export default function Home() {
                 key={item.step}
                 className="flex-1 bg-white hover:bg-slate-50/80 transition-colors flex flex-col"
               >
-                <div className="aspect-video w-full bg-white border-b border-slate-200 overflow-hidden">
+                <div className="aspect-video w-full bg-white overflow-hidden">
                   <img
                     src={item.image}
                     alt={item.title}
@@ -200,7 +201,7 @@ export default function Home() {
                     <span className="text-xs font-extrabold tracking-widest text-blue-600">
                       {item.step}
                     </span>
-                    <div className="w-8 h-8 rounded-xl bg-slate-100 border border-slate-200 text-slate-800 flex items-center justify-center">
+                    <div className="w-8 h-8 rounded-xl bg-slate-100 text-slate-800 flex items-center justify-center">
                       <Icon className="w-4 h-4" />
                     </div>
                   </div>
@@ -231,13 +232,13 @@ export default function Home() {
               </div>
               <Link
                 to="/register"
-                className="px-4 py-2 rounded-full bg-slate-900 hover:bg-blue-600 text-white text-xs font-semibold transition-colors shrink-0"
+                className="px-4 py-2 rounded-full bg-slate-900 hover:bg-slate-700 text-white text-xs font-semibold transition-colors shrink-0"
               >
                 Join as Seeker
               </Link>
             </div>
 
-            <div className="divide-y divide-slate-200 border border-slate-200 bg-white">
+            <div className="divide-y divide-slate-200 border-y border-slate-200 bg-white">
               {SEEKER_FACILITIES.map((item) => {
                 const Icon = item.icon;
                 return (
@@ -269,7 +270,7 @@ export default function Home() {
               </Link>
             </div>
 
-            <div className="divide-y divide-slate-200 border border-slate-200 bg-slate-50/50">
+            <div className="divide-y divide-slate-200 border-y border-slate-200 bg-slate-50/50">
               {EMPLOYER_FACILITIES.map((item) => {
                 const Icon = item.icon;
                 return (
@@ -283,6 +284,11 @@ export default function Home() {
           </div>
         </div>
       </section>
+
+      {/* ============================================================== */}
+      {/* BROWSE BY CATEGORY (Flush, No Gap)                             */}
+      {/* ============================================================== */}
+      <CategorySection />
     </div>
   );
 }

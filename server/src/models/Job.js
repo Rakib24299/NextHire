@@ -55,6 +55,13 @@ const jobSchema = new mongoose.Schema(
       },
       required: [true, 'Job type is required']
     },
+    // ইন্ডাস্ট্রি / জব ক্যাটাগরি (যেমন: IT & Software, Design & Creative)
+    category: {
+      type: String,
+      default: 'IT & Software',
+      trim: true,
+      index: true
+    },
     // অভিজ্ঞতার স্তর: fresher, junior, mid
     experienceLevel: {
       type: String,

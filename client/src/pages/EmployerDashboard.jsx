@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import api from '../api/axios';
 import { useAuth } from '../context/AuthContext';
+import { JOB_CATEGORIES } from '../components/CategorySection';
 import {
   Plus,
   Users,
@@ -15,13 +16,16 @@ import {
   Lock,
   Unlock,
   Pencil,
+  Upload,
 } from 'lucide-react';
 
 const INITIAL_JOB_FORM = {
   title: '',
   companyName: '',
+  companyLogo: '',
   location: '',
   jobType: 'full-time',
+  category: 'IT & Software',
   workplaceType: 'onsite',
   experienceLevel: 'fresher',
   salaryMin: '',
@@ -48,6 +52,7 @@ export default function EmployerDashboard() {
   const [editingJobId, setEditingJobId] = useState(null);
   const [formData, setFormData] = useState(INITIAL_JOB_FORM);
   const [posting, setPosting] = useState(false);
+  const [uploadingLogo, setUploadingLogo] = useState(false);
 
   // Applicants Modal state
   const [selectedJob, setSelectedJob] = useState(null);
@@ -92,6 +97,7 @@ export default function EmployerDashboard() {
     setFormData({
       ...INITIAL_JOB_FORM,
       companyName: user?.company?.name || '',
+      companyLogo: user?.company?.logo || '',
     });
     setIsPostModalOpen(true);
   };
@@ -101,8 +107,10 @@ export default function EmployerDashboard() {
     setFormData({
       title: job.title || '',
       companyName: job.companyName || '',
+      companyLogo: job.companyLogo || '',
       location: job.location || '',
       jobType: job.jobType || 'full-time',
+      category: job.category || 'IT & Software',
       workplaceType: job.workplaceType || 'onsite',
       experienceLevel: job.experienceLevel || 'fresher',
       salaryMin: job.salary?.min ? String(job.salary.min) : '',
@@ -116,6 +124,26 @@ export default function EmployerDashboard() {
     setIsPostModalOpen(true);
   };
 
+  const handleLogoUpload = async (file) => {
+    if (!file) return;
+    const form = new FormData();
+    form.append('file', file);
+    try {
+      setUploadingLogo(true);
+      const res = await api.post('/upload', form, {
+        headers: { 'Content-Type': 'multipart/form-data' },
+      });
+      if (res.data.success && res.data.url) {
+        setFormData((prev) => ({ ...prev, companyLogo: res.data.url }));
+        toast.success('Logo uploaded!');
+      }
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Logo upload failed.');
+    } finally {
+      setUploadingLogo(false);
+    }
+  };
+
   const handleSaveJob = async (e) => {
     e.preventDefault();
     try {
@@ -123,8 +151,10 @@ export default function EmployerDashboard() {
       const payload = {
         title: formData.title.trim(),
         companyName: formData.companyName.trim(),
+        companyLogo: formData.companyLogo.trim(),
         location: formData.location.trim(),
         jobType: formData.jobType,
+        category: formData.category || 'IT & Software',
         workplaceType: formData.workplaceType,
         experienceLevel: formData.experienceLevel,
         description: formData.description.trim(),
@@ -256,7 +286,7 @@ export default function EmployerDashboard() {
 
           <button
             onClick={openPostModal}
-            className="inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-full bg-slate-900 hover:bg-blue-600 text-white text-xs font-semibold transition-colors cursor-pointer"
+            className="inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-full bg-slate-900 hover:bg-slate-700 text-white text-xs font-semibold transition-colors cursor-pointer"
           >
             <Plus className="w-4 h-4" />
             <span>Post a Job</span>
@@ -302,7 +332,7 @@ export default function EmployerDashboard() {
             <p className="text-sm font-semibold text-red-600 mb-4">{error}</p>
             <button
               onClick={handleRetry}
-              className="px-6 py-2 rounded-full bg-slate-900 text-white text-xs font-semibold hover:bg-blue-600 cursor-pointer"
+              className="px-6 py-2 rounded-full bg-slate-900 text-white text-xs font-semibold hover:bg-slate-700 cursor-pointer"
             >
               Try Again
             </button>
@@ -318,7 +348,7 @@ export default function EmployerDashboard() {
             </p>
             <button
               onClick={openPostModal}
-              className="inline-flex items-center gap-2 px-6 py-2.5 rounded-full bg-slate-900 text-white text-xs font-semibold hover:bg-blue-600 cursor-pointer"
+              className="inline-flex items-center gap-2 px-6 py-2.5 rounded-full bg-slate-900 text-white text-xs font-semibold hover:bg-slate-700 cursor-pointer"
             >
               <Plus className="w-4 h-4" />
               Post a Job
@@ -335,7 +365,7 @@ export default function EmployerDashboard() {
                   <div className="flex flex-wrap items-center gap-2">
                     <Link
                       to={`/jobs/${job._id}`}
-                      className="text-base font-bold text-slate-900 hover:text-blue-600 transition-colors"
+                      className="text-base font-bold text-slate-900 hover:text-slate-600 transition-colors"
                     >
                       {job.title}
                     </Link>
@@ -369,7 +399,7 @@ export default function EmployerDashboard() {
                 <div className="flex flex-wrap items-center gap-2">
                   <button
                     onClick={() => handleViewApplicants(job)}
-                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-slate-900 hover:bg-blue-600 text-white text-xs font-semibold transition-colors cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-slate-900 hover:bg-slate-700 text-white text-xs font-semibold transition-colors cursor-pointer"
                   >
                     <Users className="w-3.5 h-3.5" />
                     <span>Applicants ({job.applicationCount || 0})</span>
@@ -469,6 +499,32 @@ export default function EmployerDashboard() {
                 </div>
               </div>
 
+              <div>
+                <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">
+                  Company Logo URL (Optional)
+                </label>
+                <div className="flex gap-2">
+                  <input
+                    type="url"
+                    value={formData.companyLogo}
+                    onChange={(e) => setFormData({ ...formData, companyLogo: e.target.value })}
+                    placeholder="https://..."
+                    className="flex-1 min-w-0 px-4 py-2.5 rounded-2xl border border-slate-200 bg-slate-50 text-sm text-slate-900 focus:outline-none focus:border-slate-400"
+                  />
+                  <label className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-2xl border border-slate-200 bg-white hover:bg-slate-100 text-xs font-semibold text-slate-700 cursor-pointer shrink-0">
+                    <Upload className="w-3.5 h-3.5" />
+                    <span>{uploadingLogo ? '...' : 'Upload'}</span>
+                    <input
+                      type="file"
+                      accept="image/*"
+                      className="hidden"
+                      disabled={uploadingLogo}
+                      onChange={(e) => handleLogoUpload(e.target.files?.[0])}
+                    />
+                  </label>
+                </div>
+              </div>
+
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">
@@ -499,6 +555,23 @@ export default function EmployerDashboard() {
                     <option value="contract">Contract</option>
                   </select>
                 </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">
+                  Category *
+                </label>
+                <select
+                  value={formData.category}
+                  onChange={(e) => setFormData({ ...formData, category: e.target.value })}
+                  className="w-full px-4 py-2.5 rounded-2xl border border-slate-200 bg-slate-50 text-sm text-slate-900 focus:outline-none focus:border-slate-400 cursor-pointer"
+                >
+                  {JOB_CATEGORIES.map((cat) => (
+                    <option key={cat} value={cat}>
+                      {cat}
+                    </option>
+                  ))}
+                </select>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -641,7 +714,7 @@ export default function EmployerDashboard() {
                 <button
                   type="submit"
                   disabled={posting}
-                  className="px-6 py-2.5 rounded-full bg-slate-900 hover:bg-blue-600 text-white text-xs font-semibold transition-colors disabled:opacity-50 cursor-pointer"
+                  className="px-6 py-2.5 rounded-full bg-slate-900 hover:bg-slate-700 text-white text-xs font-semibold transition-colors disabled:opacity-50 cursor-pointer"
                 >
                   {posting
                     ? editingJobId

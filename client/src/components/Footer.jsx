@@ -27,10 +27,10 @@ export default function Footer() {
           <div className="space-y-3">
             <h4 className="text-xs font-bold uppercase tracking-wider text-slate-900">For Candidates</h4>
             <ul className="space-y-2 text-sm text-slate-600">
-              <li><Link to="/jobs" className="hover:text-blue-600 transition-colors">Browse All Jobs</Link></li>
-              <li><Link to="/jobs?jobType=internship" className="hover:text-blue-600 transition-colors">Internship Programs</Link></li>
-              <li><Link to="/jobs?workplaceType=remote" className="hover:text-blue-600 transition-colors">Remote Opportunities</Link></li>
-              <li><Link to="/register" className="hover:text-blue-600 transition-colors">Candidate Signup</Link></li>
+              <li><Link to="/jobs" className="hover:text-slate-600 transition-colors">Browse All Jobs</Link></li>
+              <li><Link to="/jobs?jobType=internship" className="hover:text-slate-600 transition-colors">Internship Programs</Link></li>
+              <li><Link to="/jobs?workplaceType=remote" className="hover:text-slate-600 transition-colors">Remote Opportunities</Link></li>
+              <li><Link to="/register" className="hover:text-slate-600 transition-colors">Candidate Signup</Link></li>
             </ul>
           </div>
 
@@ -38,10 +38,10 @@ export default function Footer() {
           <div className="space-y-3">
             <h4 className="text-xs font-bold uppercase tracking-wider text-slate-900">For Employers</h4>
             <ul className="space-y-2 text-sm text-slate-600">
-              <li><Link to="/register" className="hover:text-blue-600 transition-colors">Post an Opening</Link></li>
-              <li><Link to="/login" className="hover:text-blue-600 transition-colors">Employer Login</Link></li>
-              <li><Link to="/employer/dashboard" className="hover:text-blue-600 transition-colors">Employer Dashboard</Link></li>
-              <li><Link to="/jobs" className="hover:text-blue-600 transition-colors">Browse Talent Roles</Link></li>
+              <li><Link to="/register" className="hover:text-slate-600 transition-colors">Post an Opening</Link></li>
+              <li><Link to="/login" className="hover:text-slate-600 transition-colors">Employer Login</Link></li>
+              <li><Link to="/employer/dashboard" className="hover:text-slate-600 transition-colors">Employer Dashboard</Link></li>
+              <li><Link to="/jobs" className="hover:text-slate-600 transition-colors">Browse Talent Roles</Link></li>
             </ul>
           </div>
 

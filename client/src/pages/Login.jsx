@@ -84,7 +84,7 @@ export default function Login() {
               </label>
               <Link
                 to="/forgot-password"
-                className="text-xs font-semibold text-blue-600 hover:text-blue-700"
+                className="text-xs font-semibold text-blue-600 hover:text-slate-800"
               >
                 Forgot password?
               </Link>
@@ -114,7 +114,7 @@ export default function Login() {
           <button
             type="submit"
             disabled={submitting}
-            className="w-full py-3 rounded-full bg-slate-900 hover:bg-blue-600 text-white text-sm font-semibold transition-colors flex items-center justify-center gap-2 disabled:opacity-50 cursor-pointer"
+            className="w-full py-3 rounded-full bg-slate-900 hover:bg-slate-700 text-white text-sm font-semibold transition-colors flex items-center justify-center gap-2 disabled:opacity-50 cursor-pointer"
           >
             <span>{submitting ? 'Signing in...' : 'Sign In'}</span>
             <ArrowRight className="w-4 h-4" />
@@ -149,7 +149,7 @@ export default function Login() {
         {/* Footer Link */}
         <div className="p-6 sm:px-8 text-center text-xs text-slate-600">
           Don&apos;t have an account?{' '}
-          <Link to="/register" className="font-bold text-slate-900 hover:text-blue-600">
+          <Link to="/register" className="font-bold text-slate-900 hover:text-slate-600">
             Create Account
           </Link>
         </div>

@@ -20,6 +20,7 @@ export const createJob = async (req, res) => {
       location,
       workplaceType,
       jobType,
+      category,
       experienceLevel,
       salary,
       skillsRequired,
@@ -44,6 +45,7 @@ export const createJob = async (req, res) => {
       location,
       workplaceType: workplaceType || 'onsite',
       jobType,
+      category: category || 'IT & Software',
       experienceLevel: experienceLevel || 'fresher',
       salary: salary || { min: 0, max: 0, currency: 'BDT', isNegotiable: false },
       skillsRequired: Array.isArray(skillsRequired) ? skillsRequired : [],
@@ -74,6 +76,7 @@ export const getAllJobs = async (req, res) => {
     const {
       search,
       jobType,
+      category,
       workplaceType,
       experienceLevel,
       location,
@@ -109,6 +112,9 @@ export const getAllJobs = async (req, res) => {
     // ২. স্পেসিফিক ফিল্টারিং
     if (jobType) {
       query.jobType = jobType;
+    }
+    if (category) {
+      query.category = category;
     }
     if (workplaceType) {
       query.workplaceType = workplaceType;
@@ -255,6 +261,7 @@ export const updateJob = async (req, res) => {
       'location',
       'workplaceType',
       'jobType',
+      'category',
       'experienceLevel',
       'salary',
       'skillsRequired',
@@ -420,6 +427,34 @@ export const getMySavedJobs = async (req, res) => {
     res.status(500).json({
       success: false,
       message: error.message || 'Server error while fetching saved jobs.'
+    });
+  }
+};
+
+/**
+ * @desc    Get jobs whose deadline expired within the last 10 days
+ * @route   GET /api/v1/jobs/history/expired
+ * @access  Protected
+ */
+export const getExpiredJobsHistory = async (req, res) => {
+  try {
+    const now = new Date();
+    const tenDaysAgo = new Date(now.getTime() - 10 * 24 * 60 * 60 * 1000);
+
+    const expiredJobs = await Job.find({
+      deadline: { $ne: null, $lt: now, $gte: tenDaysAgo }
+    }).sort({ deadline: -1 });
+
+    res.status(200).json({
+      success: true,
+      total: expiredJobs.length,
+      data: expiredJobs
+    });
+  } catch (error) {
+    console.error('Get Expired Jobs History Error:', error);
+    res.status(500).json({
+      success: false,
+      message: error.message || 'Server error while fetching expired jobs history.'
     });
   }
 };

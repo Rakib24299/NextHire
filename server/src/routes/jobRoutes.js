@@ -7,7 +7,8 @@ import {
   updateJob,
   deleteJob,
   toggleSaveJob,
-  getMySavedJobs
+  getMySavedJobs,
+  getExpiredJobsHistory
 } from '../controllers/jobController.js';
 import { protect, authorizeRoles } from '../middlewares/authMiddleware.js';
 
@@ -22,7 +23,10 @@ router.get('/saved/all', protect, authorizeRoles('seeker'), getMySavedJobs);
 // ৩. রিক্রুটার রুট: নিজের পোস্ট করা চাকরি দেখা (/:id এর আগেই ডিক্লেয়ার করতে হবে)
 router.get('/my/posted-jobs', protect, authorizeRoles('employer', 'admin'), getMyPostedJobs);
 
-// ৪. পাবলিক রুট: নির্দিষ্ট একটি চাকরির ডিটেইলস
+// ৪. মেয়াদোত্তীর্ণ চাকরির ১০ দিনের হিস্ট্রি (/:id এর আগেই ডিক্লেয়ার করতে হবে)
+router.get('/history/expired', protect, getExpiredJobsHistory);
+
+// ৫. পাবলিক রুট: নির্দিষ্ট একটি চাকরির ডিটেইলস
 router.get('/:id', getJobById);
 
 // ৫. রিক্রুটার রুট: নতুন চাকরি পোস্ট করা

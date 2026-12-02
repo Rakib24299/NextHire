@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import api from '../api/axios';
 import JobCard from '../components/JobCard';
+import { JOB_CATEGORIES } from '../components/CategorySection';
 import {
   Search,
   MapPin,
@@ -49,6 +50,7 @@ export default function Jobs() {
   const urlSearch = searchParams.get('search') || '';
   const urlLocation = searchParams.get('location') || '';
   const jobType = searchParams.get('jobType') || '';
+  const category = searchParams.get('category') || '';
   const workplaceType = searchParams.get('workplaceType') || '';
   const experienceLevel = searchParams.get('experienceLevel') || '';
   const sort = searchParams.get('sort') || 'newest';
@@ -67,13 +69,14 @@ export default function Jobs() {
     if (urlSearch) params.set('search', urlSearch);
     if (urlLocation) params.set('location', urlLocation);
     if (jobType) params.set('jobType', jobType);
+    if (category) params.set('category', category);
     if (workplaceType) params.set('workplaceType', workplaceType);
     if (experienceLevel) params.set('experienceLevel', experienceLevel);
     if (sort) params.set('sort', sort);
     params.set('page', String(currentPage));
     params.set('limit', '8');
     return params.toString();
-  }, [urlSearch, urlLocation, jobType, workplaceType, experienceLevel, sort, currentPage]);
+  }, [urlSearch, urlLocation, jobType, category, workplaceType, experienceLevel, sort, currentPage]);
 
   useEffect(() => {
     let cancelled = false;
@@ -152,7 +155,7 @@ export default function Jobs() {
   };
 
   const hasActiveFilters = Boolean(
-    urlSearch || urlLocation || jobType || workplaceType || experienceLevel
+    urlSearch || urlLocation || jobType || category || workplaceType || experienceLevel
   );
 
   return (
@@ -204,7 +207,7 @@ export default function Jobs() {
 
               <button
                 type="submit"
-                className="flex-1 sm:flex-none px-7 py-3 rounded-full bg-slate-900 hover:bg-blue-600 text-white text-sm font-semibold transition-colors shadow-sm cursor-pointer"
+                className="flex-1 sm:flex-none px-7 py-3 rounded-full bg-slate-900 hover:bg-slate-700 text-white text-sm font-semibold transition-colors shadow-sm cursor-pointer"
               >
                 Search Jobs
               </button>
@@ -232,7 +235,7 @@ export default function Jobs() {
                   {hasActiveFilters && (
                     <button
                       onClick={handleClearFilters}
-                      className="inline-flex items-center gap-1 text-xs font-semibold text-blue-600 hover:text-blue-700 cursor-pointer"
+                      className="inline-flex items-center gap-1 text-xs font-semibold text-blue-600 hover:text-slate-800 cursor-pointer"
                     >
                       <RotateCcw className="w-3 h-3" />
                       Reset
@@ -246,6 +249,30 @@ export default function Jobs() {
                     <X className="w-4 h-4" />
                   </button>
                 </div>
+              </div>
+
+              {/* Filter Group: Category */}
+              <div>
+                <label
+                  htmlFor="filter-category"
+                  className="text-xs font-bold uppercase tracking-wider text-slate-400 mb-2.5 flex items-center gap-1.5"
+                >
+                  <Briefcase className="w-3.5 h-3.5" />
+                  Category
+                </label>
+                <select
+                  id="filter-category"
+                  value={category}
+                  onChange={(e) => updateFilter('category', e.target.value)}
+                  className="w-full bg-slate-50 border border-slate-200 rounded-2xl px-4 py-2.5 text-sm font-medium text-slate-800 focus:outline-none focus:border-slate-400 cursor-pointer"
+                >
+                  <option value="">All Categories</option>
+                  {JOB_CATEGORIES.map((cat) => (
+                    <option key={cat} value={cat}>
+                      {cat}
+                    </option>
+                  ))}
+                </select>
               </div>
 
               {/* Filter Group: Job Type */}
@@ -386,7 +413,7 @@ export default function Jobs() {
                 <p className="text-red-600 font-semibold mb-4">{error}</p>
                 <button
                   onClick={handleRetry}
-                  className="px-6 py-2.5 rounded-full bg-slate-900 text-white text-xs font-semibold hover:bg-blue-600 transition-colors cursor-pointer"
+                  className="px-6 py-2.5 rounded-full bg-slate-900 text-white text-xs font-semibold hover:bg-slate-700 transition-colors cursor-pointer"
                 >
                   Try Again
                 </button>
@@ -404,7 +431,7 @@ export default function Jobs() {
                 {hasActiveFilters && (
                   <button
                     onClick={handleClearFilters}
-                    className="inline-flex items-center gap-2 px-6 py-2.5 rounded-full bg-slate-900 text-white text-xs font-semibold hover:bg-blue-600 transition-colors cursor-pointer"
+                    className="inline-flex items-center gap-2 px-6 py-2.5 rounded-full bg-slate-900 text-white text-xs font-semibold hover:bg-slate-700 transition-colors cursor-pointer"
                   >
                     <RotateCcw className="w-3.5 h-3.5" />
                     Clear All Filters

@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import api from '../api/axios';
 import { useAuth } from '../context/AuthContext';
+import CategorySection from '../components/CategorySection';
 import {
   Briefcase,
   MapPin,
@@ -171,31 +172,11 @@ export default function SeekerDashboard() {
             </Link>
             <Link
               to="/jobs"
-              className="inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-full bg-slate-900 hover:bg-blue-600 text-white text-xs font-semibold transition-colors"
+              className="inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-full bg-slate-900 hover:bg-slate-700 text-white text-xs font-semibold transition-colors"
             >
               <span>Browse Jobs</span>
               <ArrowRight className="w-3.5 h-3.5" />
             </Link>
-          </div>
-        </div>
-
-        {/* Stats Row (Flush, No Gap) */}
-        <div className="flex flex-col sm:flex-row divide-y sm:divide-y-0 sm:divide-x divide-slate-200 border-b border-slate-200 text-center">
-          <div className="flex-1 py-5 px-4">
-            <p className="text-2xl font-extrabold text-slate-900">{totalCount}</p>
-            <p className="text-xs text-slate-500 mt-1">Total Applied</p>
-          </div>
-          <div className="flex-1 py-5 px-4">
-            <p className="text-2xl font-extrabold text-amber-600">{pendingCount}</p>
-            <p className="text-xs text-slate-500 mt-1">Pending</p>
-          </div>
-          <div className="flex-1 py-5 px-4">
-            <p className="text-2xl font-extrabold text-blue-600">{reviewingCount}</p>
-            <p className="text-xs text-slate-500 mt-1">Reviewing</p>
-          </div>
-          <div className="flex-1 py-5 px-4">
-            <p className="text-2xl font-extrabold text-emerald-600">{shortlistedCount}</p>
-            <p className="text-xs text-slate-500 mt-1">Shortlisted</p>
           </div>
         </div>
 
@@ -232,7 +213,7 @@ export default function SeekerDashboard() {
           <button
             type="button"
             onClick={() => setShowApplications((prev) => !prev)}
-            className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-slate-900 hover:bg-blue-600 text-white text-xs font-semibold transition-colors cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-slate-900 hover:bg-slate-700 text-white text-xs font-semibold transition-colors cursor-pointer"
           >
             <span>{showApplications ? 'Hide' : 'View'}</span>
             {showApplications ? (
@@ -263,7 +244,7 @@ export default function SeekerDashboard() {
                 <p className="text-sm font-semibold text-red-600 mb-4">{error}</p>
                 <button
                   onClick={handleRetry}
-                  className="px-6 py-2 rounded-full bg-slate-900 text-white text-xs font-semibold hover:bg-blue-600 cursor-pointer"
+                  className="px-6 py-2 rounded-full bg-slate-900 text-white text-xs font-semibold hover:bg-slate-700 cursor-pointer"
                 >
                   Try Again
                 </button>
@@ -284,7 +265,7 @@ export default function SeekerDashboard() {
                 {statusFilter === 'all' && (
                   <Link
                     to="/jobs"
-                    className="inline-flex items-center gap-2 px-6 py-2.5 rounded-full bg-slate-900 text-white text-xs font-semibold hover:bg-blue-600"
+                    className="inline-flex items-center gap-2 px-6 py-2.5 rounded-full bg-slate-900 text-white text-xs font-semibold hover:bg-slate-700"
                   >
                     Explore Open Jobs
                   </Link>
@@ -302,12 +283,25 @@ export default function SeekerDashboard() {
                       key={app._id}
                       className="p-6 hover:bg-slate-50/80 transition-colors flex flex-col md:flex-row md:items-center justify-between gap-4"
                     >
-                      <div className="space-y-1.5 min-w-0">
+                      <div className="flex items-start gap-3.5 min-w-0 flex-1">
+                        <div className="w-10 h-10 rounded-full bg-slate-100 border border-slate-200 flex items-center justify-center font-bold text-slate-800 text-sm shrink-0 overflow-hidden">
+                          {job?.companyLogo ? (
+                            <img
+                              src={job.companyLogo}
+                              alt={job.companyName}
+                              className="w-full h-full object-cover"
+                            />
+                          ) : (
+                            (job?.companyName || 'C').charAt(0).toUpperCase()
+                          )}
+                        </div>
+
+                        <div className="space-y-1.5 min-w-0">
                         <div className="flex flex-wrap items-center gap-2">
                           {job?._id ? (
                             <Link
                               to={`/jobs/${job._id}`}
-                              className="text-base font-bold text-slate-900 hover:text-blue-600 transition-colors"
+                              className="text-base font-bold text-slate-900 hover:text-slate-600 transition-colors"
                             >
                               {job.title}
                             </Link>
@@ -334,8 +328,12 @@ export default function SeekerDashboard() {
                               {job.location}
                             </span>
                           )}
-                          <span>Applied {new Date(app.createdAt).toLocaleDateString()}</span>
                         </div>
+                      </div>
+                      </div>
+
+                      <div className="text-xs font-medium text-slate-500 md:text-center shrink-0">
+                        Applied {new Date(app.createdAt).toLocaleDateString()}
                       </div>
 
                       <div className="flex flex-wrap items-center gap-2.5 shrink-0">
@@ -390,6 +388,9 @@ export default function SeekerDashboard() {
           </>
         )}
 
+        {/* Browse by Category (For Registered Seeker) */}
+        <CategorySection embedded={true} />
+
         {/* Latest Job Openings (Compact row size + Dropdown Filters) */}
         <div>
           <div className="px-6 py-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3 bg-slate-50/60">
@@ -425,7 +426,7 @@ export default function SeekerDashboard() {
 
               <Link
                 to="/jobs"
-                className="inline-flex items-center gap-1.5 text-xs font-bold text-blue-600 hover:text-blue-700 ml-1"
+                className="inline-flex items-center gap-1.5 text-xs font-bold text-blue-600 hover:text-slate-800 ml-1"
               >
                 <span>View All</span>
                 <ArrowRight className="w-3.5 h-3.5" />
@@ -464,11 +465,24 @@ export default function SeekerDashboard() {
                     key={job._id}
                     className="p-6 hover:bg-slate-50/80 transition-colors flex flex-col md:flex-row md:items-center justify-between gap-4"
                   >
-                    <div className="space-y-1.5 min-w-0">
+                    <div className="flex items-start gap-3.5 min-w-0 flex-1">
+                      <div className="w-10 h-10 rounded-full bg-slate-100 border border-slate-200 flex items-center justify-center font-bold text-slate-800 text-sm shrink-0 overflow-hidden">
+                        {job.companyLogo ? (
+                          <img
+                            src={job.companyLogo}
+                            alt={job.companyName}
+                            className="w-full h-full object-cover"
+                          />
+                        ) : (
+                          (job.companyName || 'C').charAt(0).toUpperCase()
+                        )}
+                      </div>
+
+                      <div className="space-y-1.5 min-w-0">
                       <div className="flex flex-wrap items-center gap-2">
                         <Link
                           to={`/jobs/${job._id}`}
-                          className="text-base font-bold text-slate-900 hover:text-blue-600 transition-colors"
+                          className="text-base font-bold text-slate-900 hover:text-slate-600 transition-colors"
                         >
                           {job.title}
                         </Link>
@@ -491,8 +505,12 @@ export default function SeekerDashboard() {
                           {job.location}
                         </span>
                         <span>{salaryText}</span>
-                        <span>Posted {new Date(job.createdAt).toLocaleDateString()}</span>
                       </div>
+                    </div>
+                    </div>
+
+                    <div className="text-xs font-medium text-slate-500 md:text-center shrink-0">
+                      Posted {new Date(job.createdAt).toLocaleDateString()}
                     </div>
 
                     <div className="flex flex-wrap items-center gap-2.5 shrink-0">
@@ -511,7 +529,7 @@ export default function SeekerDashboard() {
 
                       <Link
                         to={`/jobs/${job._id}`}
-                        className="inline-flex items-center gap-1.5 px-5 py-2 rounded-full bg-slate-900 hover:bg-blue-600 text-white text-xs font-semibold transition-colors"
+                        className="inline-flex items-center gap-1.5 px-5 py-2 rounded-full bg-slate-900 hover:bg-slate-700 text-white text-xs font-semibold transition-colors"
                       >
                         <span>View &amp; Apply</span>
                         <ArrowRight className="w-3.5 h-3.5" />
