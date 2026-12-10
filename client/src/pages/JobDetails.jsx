@@ -310,7 +310,7 @@ export default function JobDetails() {
                   {job.workplaceType || 'onsite'}
                 </span>
                 <span className="capitalize text-xs font-semibold px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200/60">
-                  {job.experienceLevel || 'fresher'}
+                  {(job.experienceLevels?.length ? job.experienceLevels : [job.experienceLevel || 'fresher']).join(', ')}
                 </span>
               </div>
             </div>
@@ -412,6 +412,18 @@ export default function JobDetails() {
                   <p className="text-sm font-bold text-slate-900 mt-0.5">{formatSalary()}</p>
                 </div>
 
+                <div className="min-w-0">
+                  <p className="text-xs text-slate-400 font-medium">Position</p>
+                  <p className="text-sm font-bold text-slate-900 mt-0.5">{job.position || job.title}</p>
+                </div>
+
+                <div className="min-w-0">
+                  <p className="text-xs text-slate-400 font-medium">Vacancy</p>
+                  <p className="text-sm font-bold text-slate-900 mt-0.5">
+                    {job.vacancies || 1} {(job.vacancies || 1) === 1 ? 'opening' : 'openings'}
+                  </p>
+                </div>
+
                 <div className="flex items-start gap-3">
                   <Briefcase className="w-4 h-4 text-slate-400 mt-0.5 shrink-0" />
                   <div className="min-w-0">
@@ -435,7 +447,7 @@ export default function JobDetails() {
                   <div className="min-w-0">
                     <p className="text-xs text-slate-400 font-medium">Experience Level</p>
                     <p className="text-sm font-semibold text-slate-800 capitalize">
-                      {job.experienceLevel || 'fresher'}
+                      {(job.experienceLevels?.length ? job.experienceLevels : [job.experienceLevel || 'fresher']).join(', ')}
                     </p>
                   </div>
                 </div>

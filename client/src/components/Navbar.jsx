@@ -72,24 +72,55 @@ export default function Navbar() {
 
           {/* Desktop Navigation Links */}
           <nav className="hidden lg:flex items-center gap-6 xl:gap-8">
-            <Link
-              to="/jobs"
-              className="text-sm font-medium text-slate-600 hover:text-slate-900 transition-colors"
-            >
-              Explore Jobs
-            </Link>
-            <Link
-              to="/jobs?jobType=internship"
-              className="text-sm font-medium text-slate-600 hover:text-slate-900 transition-colors"
-            >
-              Internships
-            </Link>
-            <Link
-              to="/jobs?workplaceType=remote"
-              className="text-sm font-medium text-slate-600 hover:text-slate-900 transition-colors"
-            >
-              Remote Roles
-            </Link>
+            {user?.role === 'employer' ? (
+              <>
+                <Link
+                  to="/employer/dashboard"
+                  className="text-sm font-medium text-slate-600 hover:text-slate-900 transition-colors"
+                >
+                  Home
+                </Link>
+                <Link
+                  to="/history"
+                  className="text-sm font-medium text-slate-600 hover:text-slate-900 transition-colors"
+                >
+                  History
+                </Link>
+                <Link
+                  to="/about"
+                  className="text-sm font-medium text-slate-600 hover:text-slate-900 transition-colors"
+                >
+                  About
+                </Link>
+              </>
+            ) : (
+              <>
+                <Link
+                  to="/jobs"
+                  className="text-sm font-medium text-slate-600 hover:text-slate-900 transition-colors"
+                >
+                  Explore Jobs
+                </Link>
+                <Link
+                  to="/jobs?jobType=internship"
+                  className="text-sm font-medium text-slate-600 hover:text-slate-900 transition-colors"
+                >
+                  Internships
+                </Link>
+                <Link
+                  to="/jobs?workplaceType=remote"
+                  className="text-sm font-medium text-slate-600 hover:text-slate-900 transition-colors"
+                >
+                  Remote Roles
+                </Link>
+                <Link
+                  to="/about"
+                  className="text-sm font-medium text-slate-600 hover:text-slate-900 transition-colors"
+                >
+                  About
+                </Link>
+              </>
+            )}
           </nav>
 
           {/* Right Action Buttons */}
@@ -113,12 +144,14 @@ export default function Navbar() {
                   </>
                 )}
 
-                <Link
-                  to="/history"
-                  className="px-3.5 py-2 rounded-full border border-slate-200 hover:border-slate-300 text-xs font-semibold text-slate-700 hover:text-slate-900 transition-all bg-white"
-                >
-                  History
-                </Link>
+                {user.role !== 'employer' && (
+                  <Link
+                    to="/history"
+                    className="px-3.5 py-2 rounded-full border border-slate-200 hover:border-slate-300 text-xs font-semibold text-slate-700 hover:text-slate-900 transition-all bg-white"
+                  >
+                    History
+                  </Link>
+                )}
 
                 <Link
                   to="/profile"
@@ -211,7 +244,7 @@ export default function Navbar() {
                   to="/register"
                   className="flex items-center gap-1.5 px-5 py-2.5 rounded-full bg-slate-900 hover:bg-black text-white text-sm font-medium shadow-sm hover:shadow transition-all duration-200 group"
                 >
-                  <span>Post a Job</span>
+                  <span>Sign Up</span>
                   <ArrowUpRight className="w-4 h-4 text-slate-400 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
                 </Link>
               </div>
@@ -234,27 +267,31 @@ export default function Navbar() {
       {/* Mobile & Tablet Menu Drawer */}
       {mobileMenuOpen && (
         <div className="lg:hidden border-t border-slate-100 bg-white px-4 pt-3 pb-6 space-y-3">
-          <Link
-            to="/jobs"
-            onClick={() => setMobileMenuOpen(false)}
-            className="block px-3 py-2 rounded-lg text-base font-medium text-slate-700 hover:bg-slate-50"
-          >
-            Explore Jobs
-          </Link>
-          <Link
-            to="/jobs?jobType=internship"
-            onClick={() => setMobileMenuOpen(false)}
-            className="block px-3 py-2 rounded-lg text-base font-medium text-slate-700 hover:bg-slate-50"
-          >
-            Internships
-          </Link>
-          <Link
-            to="/jobs?workplaceType=remote"
-            onClick={() => setMobileMenuOpen(false)}
-            className="block px-3 py-2 rounded-lg text-base font-medium text-slate-700 hover:bg-slate-50"
-          >
-            Remote Roles
-          </Link>
+          {user?.role !== 'employer' && (
+            <>
+              <Link
+                to="/jobs"
+                onClick={() => setMobileMenuOpen(false)}
+                className="block px-3 py-2 rounded-lg text-base font-medium text-slate-700 hover:bg-slate-50"
+              >
+                Explore Jobs
+              </Link>
+              <Link
+                to="/jobs?jobType=internship"
+                onClick={() => setMobileMenuOpen(false)}
+                className="block px-3 py-2 rounded-lg text-base font-medium text-slate-700 hover:bg-slate-50"
+              >
+                Internships
+              </Link>
+              <Link
+                to="/jobs?workplaceType=remote"
+                onClick={() => setMobileMenuOpen(false)}
+                className="block px-3 py-2 rounded-lg text-base font-medium text-slate-700 hover:bg-slate-50"
+              >
+                Remote Roles
+              </Link>
+            </>
+          )}
 
           <div className="pt-4 border-t border-slate-100 flex flex-col gap-2">
             {user ? (
@@ -277,6 +314,15 @@ export default function Navbar() {
                     </Link>
                   </>
                 )}
+                {user.role === 'employer' && (
+                  <Link
+                    to="/employer/dashboard"
+                    onClick={() => setMobileMenuOpen(false)}
+                    className="w-full text-center py-2.5 rounded-full border border-slate-200 text-slate-700 font-medium text-sm"
+                  >
+                    Home
+                  </Link>
+                )}
                 <Link
                   to="/profile"
                   onClick={() => setMobileMenuOpen(false)}
@@ -297,6 +343,13 @@ export default function Navbar() {
                   className="w-full text-center py-2.5 rounded-full border border-slate-200 text-slate-700 font-medium text-sm"
                 >
                   Expired Jobs History
+                </Link>
+                <Link
+                  to="/about"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="w-full text-center py-2.5 rounded-full border border-slate-200 text-slate-700 font-medium text-sm"
+                >
+                  About
                 </Link>
                 <button
                   onClick={() => {
@@ -322,7 +375,7 @@ export default function Navbar() {
                   onClick={() => setMobileMenuOpen(false)}
                   className="w-full text-center py-2.5 rounded-full bg-slate-900 text-white font-medium text-sm"
                 >
-                  Post a Job
+                  Sign Up
                 </Link>
               </>
             )}

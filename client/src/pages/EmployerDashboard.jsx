@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import api from '../api/axios';
@@ -13,21 +13,25 @@ import {
   X,
   FileText,
   Briefcase,
+  Building2,
   Lock,
   Unlock,
   Pencil,
   Upload,
+  ChevronDown,
 } from 'lucide-react';
 
 const INITIAL_JOB_FORM = {
   title: '',
+  position: '',
+  vacancies: '1',
   companyName: '',
   companyLogo: '',
   location: '',
   jobType: 'full-time',
   category: 'IT & Software',
   workplaceType: 'onsite',
-  experienceLevel: 'fresher',
+  experienceLevels: ['fresher'],
   salaryMin: '',
   salaryMax: '',
   currency: 'BDT',
@@ -36,6 +40,12 @@ const INITIAL_JOB_FORM = {
   deadline: '',
   description: '',
 };
+
+const EXPERIENCE_LEVEL_OPTIONS = [
+  { value: 'fresher', label: 'Fresher' },
+  { value: 'junior', label: 'Junior' },
+  { value: 'mid', label: 'Mid-Level' },
+];
 
 const APPLICATION_STATUSES = ['pending', 'reviewing', 'shortlisted', 'rejected'];
 
@@ -53,6 +63,19 @@ export default function EmployerDashboard() {
   const [formData, setFormData] = useState(INITIAL_JOB_FORM);
   const [posting, setPosting] = useState(false);
   const [uploadingLogo, setUploadingLogo] = useState(false);
+  // Experience Level multi-select dropdown
+  const [experienceDropdownOpen, setExperienceDropdownOpen] = useState(false);
+  const experienceDropdownRef = useRef(null);
+
+  useEffect(() => {
+    const handleClickOutside = (e) => {
+      if (experienceDropdownRef.current && !experienceDropdownRef.current.contains(e.target)) {
+        setExperienceDropdownOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
 
   // Applicants Modal state
   const [selectedJob, setSelectedJob] = useState(null);
@@ -106,13 +129,18 @@ export default function EmployerDashboard() {
     setEditingJobId(job._id);
     setFormData({
       title: job.title || '',
+      position: job.position || job.title || '',
+      vacancies: job.vacancies ? String(job.vacancies) : '1',
       companyName: job.companyName || '',
       companyLogo: job.companyLogo || '',
       location: job.location || '',
       jobType: job.jobType || 'full-time',
       category: job.category || 'IT & Software',
       workplaceType: job.workplaceType || 'onsite',
-      experienceLevel: job.experienceLevel || 'fresher',
+      experienceLevels:
+        Array.isArray(job.experienceLevels) && job.experienceLevels.length
+          ? job.experienceLevels
+          : [job.experienceLevel || 'fresher'],
       salaryMin: job.salary?.min ? String(job.salary.min) : '',
       salaryMax: job.salary?.max ? String(job.salary.max) : '',
       currency: job.salary?.currency || 'BDT',
@@ -130,9 +158,7 @@ export default function EmployerDashboard() {
     form.append('file', file);
     try {
       setUploadingLogo(true);
-      const res = await api.post('/upload', form, {
-        headers: { 'Content-Type': 'multipart/form-data' },
-      });
+      const res = await api.post('/upload', form);
       if (res.data.success && res.data.url) {
         setFormData((prev) => ({ ...prev, companyLogo: res.data.url }));
         toast.success('Logo uploaded!');
@@ -150,13 +176,15 @@ export default function EmployerDashboard() {
       setPosting(true);
       const payload = {
         title: formData.title.trim(),
+        position: formData.position.trim(),
+        vacancies: Math.max(1, Number(formData.vacancies) || 1),
         companyName: formData.companyName.trim(),
         companyLogo: formData.companyLogo.trim(),
         location: formData.location.trim(),
         jobType: formData.jobType,
         category: formData.category || 'IT & Software',
         workplaceType: formData.workplaceType,
-        experienceLevel: formData.experienceLevel,
+        experienceLevels: formData.experienceLevels,
         description: formData.description.trim(),
         skillsRequired: formData.skillsRequired
           .split(',')
@@ -269,43 +297,73 @@ export default function EmployerDashboard() {
   const totalJobs = jobs.length;
   const activeJobs = jobs.filter((j) => j.status === 'active').length;
   const totalApplicants = jobs.reduce((sum, j) => sum + (j.applicationCount || 0), 0);
+  const closedJobs = totalJobs - activeJobs;
 
   return (
     <div className="bg-[#FAFAFA] min-h-screen text-slate-900">
       <div className="max-w-7xl mx-auto border-x border-b border-slate-200 bg-white">
         {/* Header */}
         <div className="p-6 sm:p-8 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div>
-            <p className="text-xs font-bold uppercase tracking-wider text-slate-400 mb-1">
-              Employer Dashboard
-            </p>
-            <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
-              Welcome, {user?.name || 'Recruiter'}
-            </h1>
+          <div className="flex items-center gap-4">
+            <div className="w-16 h-16 rounded-2xl bg-slate-100 border border-slate-200 flex items-center justify-center shrink-0 overflow-hidden">
+              {user?.company?.logo ? (
+                <img
+                  src={user.company.logo}
+                  alt={user?.company?.name || 'Company logo'}
+                  className="w-full h-full object-cover"
+                />
+              ) : (
+                <Building2 className="w-7 h-7 text-slate-400" />
+              )}
+            </div>
+            <div>
+              <p className="text-xs font-bold uppercase tracking-wider text-slate-400 mb-1">
+                Employer Dashboard
+              </p>
+              <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
+                Welcome, {user?.name || 'Recruiter'}
+              </h1>
+              <p className="text-xs text-slate-500 mt-1">
+                {user?.company?.name || 'Set up your company profile'}
+                {user?.company?.industry ? ` · ${user.company.industry}` : ''}
+                {user?.company?.location ? ` · ${user.company.location}` : ''}
+              </p>
+            </div>
           </div>
 
-          <button
-            onClick={openPostModal}
-            className="inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-full bg-slate-900 hover:bg-slate-700 text-white text-xs font-semibold transition-colors cursor-pointer"
-          >
-            <Plus className="w-4 h-4" />
-            <span>Post a Job</span>
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              onClick={openPostModal}
+              className="inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-full bg-slate-900 hover:bg-slate-700 text-white text-xs font-semibold transition-colors cursor-pointer"
+            >
+              <Plus className="w-4 h-4" />
+              <span>Post a Job</span>
+            </button>
+          </div>
         </div>
 
         {/* Stats Row (Flush, No Gap) */}
-        <div className="flex flex-col sm:flex-row divide-y sm:divide-y-0 sm:divide-x divide-slate-200 border-b border-slate-200 text-center">
-          <div className="flex-1 py-5 px-4">
-            <p className="text-2xl font-extrabold text-slate-900">{totalJobs}</p>
-            <p className="text-xs text-slate-500 mt-1">Posted Jobs</p>
+        <div className="flex flex-col sm:flex-row divide-y sm:divide-y-0 sm:divide-x divide-slate-200 border-b border-slate-200 bg-gradient-to-b from-white to-slate-50/60">
+          <div className="flex-1 py-3.5 px-4 flex items-center justify-center">
+            <div className="text-center">
+              <p className="text-xl font-extrabold tabular-nums text-slate-900 leading-none">{totalJobs}</p>
+              <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500 mt-1">Posted Jobs</p>
+              <p className="text-[10px] text-slate-400 mt-0.5">{closedJobs} closed</p>
+            </div>
           </div>
-          <div className="flex-1 py-5 px-4">
-            <p className="text-2xl font-extrabold text-emerald-600">{activeJobs}</p>
-            <p className="text-xs text-slate-500 mt-1">Active Openings</p>
+          <div className="flex-1 py-3.5 px-4 flex items-center justify-center">
+            <div className="text-center">
+              <p className="text-xl font-extrabold tabular-nums text-emerald-600 leading-none">{activeJobs}</p>
+              <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500 mt-1">Active Openings</p>
+              <p className="text-[10px] text-slate-400 mt-0.5">accepting applications</p>
+            </div>
           </div>
-          <div className="flex-1 py-5 px-4">
-            <p className="text-2xl font-extrabold text-blue-600">{totalApplicants}</p>
-            <p className="text-xs text-slate-500 mt-1">Total Applicants</p>
+          <div className="flex-1 py-3.5 px-4 flex items-center justify-center">
+            <div className="text-center">
+              <p className="text-xl font-extrabold tabular-nums text-blue-600 leading-none">{totalApplicants}</p>
+              <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500 mt-1">Total Applicants</p>
+              <p className="text-[10px] text-slate-400 mt-0.5">across all listings</p>
+            </div>
           </div>
         </div>
 
@@ -392,6 +450,9 @@ export default function EmployerDashboard() {
                       {job.location}
                     </span>
                     <span>Posted {new Date(job.createdAt).toLocaleDateString()}</span>
+                    <span>
+                      {job.vacancies || 1} {(job.vacancies || 1) === 1 ? 'opening' : 'openings'}
+                    </span>
                   </div>
                 </div>
 
@@ -472,7 +533,7 @@ export default function EmployerDashboard() {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">
-                    Job Title *
+                    Job Title <span className="text-red-500">*</span>
                   </label>
                   <input
                     type="text"
@@ -486,7 +547,7 @@ export default function EmployerDashboard() {
 
                 <div>
                   <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">
-                    Company Name *
+                    Company Name <span className="text-red-500">*</span>
                   </label>
                   <input
                     type="text"
@@ -496,6 +557,37 @@ export default function EmployerDashboard() {
                     placeholder="e.g. NextHire Labs"
                     className="w-full px-4 py-2.5 rounded-2xl border border-slate-200 bg-slate-50 text-sm text-slate-900 focus:outline-none focus:border-slate-400"
                   />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">
+                    Position
+                  </label>
+                  <input
+                    type="text"
+                    value={formData.position}
+                    onChange={(e) => setFormData({ ...formData, position: e.target.value })}
+                    placeholder="e.g. Frontend Developer"
+                    className="w-full px-4 py-2.5 rounded-2xl border border-slate-200 bg-slate-50 text-sm text-slate-900 focus:outline-none focus:border-slate-400"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">
+                    Vacancy
+                  </label>
+                  <input
+                    type="number"
+                    min="1"
+                    step="1"
+                    value={formData.vacancies}
+                    onChange={(e) => setFormData({ ...formData, vacancies: e.target.value })}
+                    placeholder="e.g. 2"
+                    className="w-full px-4 py-2.5 rounded-2xl border border-slate-200 bg-slate-50 text-sm text-slate-900 focus:outline-none focus:border-slate-400"
+                  />
+                  <p className="text-[11px] text-slate-500 mt-1">Number of seats / people to hire</p>
                 </div>
               </div>
 
@@ -528,7 +620,7 @@ export default function EmployerDashboard() {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">
-                    Location *
+                    Location <span className="text-red-500">*</span>
                   </label>
                   <input
                     type="text"
@@ -542,11 +634,22 @@ export default function EmployerDashboard() {
 
                 <div>
                   <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">
-                    Job Type *
+                    Job Type <span className="text-red-500">*</span>
                   </label>
                   <select
                     value={formData.jobType}
-                    onChange={(e) => setFormData({ ...formData, jobType: e.target.value })}
+                    onChange={(e) =>
+                      setFormData({
+                        ...formData,
+                        jobType: e.target.value,
+                        experienceLevels:
+                          e.target.value === 'internship'
+                            ? []
+                            : formData.experienceLevels.length
+                              ? formData.experienceLevels
+                              : ['fresher'],
+                      })
+                    }
                     className="w-full px-4 py-2.5 rounded-2xl border border-slate-200 bg-slate-50 text-sm text-slate-900 focus:outline-none focus:border-slate-400 cursor-pointer"
                   >
                     <option value="full-time">Full-Time</option>
@@ -559,7 +662,7 @@ export default function EmployerDashboard() {
 
               <div>
                 <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">
-                  Category *
+                  Category <span className="text-red-500">*</span>
                 </label>
                 <select
                   value={formData.category}
@@ -594,22 +697,71 @@ export default function EmployerDashboard() {
                   <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">
                     Experience Level
                   </label>
-                  <select
-                    value={formData.experienceLevel}
-                    onChange={(e) => setFormData({ ...formData, experienceLevel: e.target.value })}
-                    className="w-full px-4 py-2.5 rounded-2xl border border-slate-200 bg-slate-50 text-sm text-slate-900 focus:outline-none focus:border-slate-400 cursor-pointer"
-                  >
-                    <option value="fresher">Fresher</option>
-                    <option value="junior">Junior</option>
-                    <option value="mid">Mid-Level</option>
-                  </select>
+                  <div className="relative" ref={experienceDropdownRef}>
+                    <button
+                      type="button"
+                      disabled={formData.jobType === 'internship'}
+                      onClick={() => setExperienceDropdownOpen((open) => !open)}
+                      className="w-full px-4 py-2.5 rounded-2xl border border-slate-200 bg-slate-50 text-sm text-slate-900 focus:outline-none focus:border-slate-400 cursor-pointer flex items-center justify-between gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
+                    >
+                      <span className="truncate text-left">
+                        {EXPERIENCE_LEVEL_OPTIONS.filter((item) =>
+                          formData.experienceLevels.includes(item.value)
+                        )
+                          .map((item) => item.label)
+                          .join(', ') ||
+                          (formData.jobType === 'internship'
+                            ? 'Not applicable for internships'
+                            : 'Select experience levels')}
+                      </span>
+                      <ChevronDown
+                        className={`w-4 h-4 text-slate-400 shrink-0 transition-transform ${experienceDropdownOpen ? 'rotate-180' : ''}`}
+                      />
+                    </button>
+
+                    {experienceDropdownOpen && (
+                      <div className="absolute left-0 right-0 top-full mt-1.5 bg-white border border-slate-200 rounded-2xl shadow-lg z-20 p-1.5 space-y-0.5">
+                        {EXPERIENCE_LEVEL_OPTIONS.map((item) => {
+                          const isChecked = formData.experienceLevels.includes(item.value);
+                          return (
+                            <label
+                              key={item.value}
+                              className="flex items-center gap-2.5 px-3 py-2 rounded-xl hover:bg-slate-50 cursor-pointer text-sm text-slate-700"
+                            >
+                              <input
+                                type="checkbox"
+                                checked={isChecked}
+                                onChange={() => {
+                                  const current = formData.experienceLevels;
+                                  const canClearAll = formData.jobType === 'internship';
+                                  const next = isChecked
+                                    ? canClearAll || current.length > 1
+                                      ? current.filter((level) => level !== item.value)
+                                      : current
+                                    : [...current, item.value];
+                                  setFormData({ ...formData, experienceLevels: next });
+                                }}
+                                className="w-4 h-4 accent-slate-900 cursor-pointer"
+                              />
+                              <span>{item.label}</span>
+                            </label>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+                  <p className="text-[11px] text-slate-500 mt-1.5">
+                    {formData.jobType === 'internship'
+                      ? 'Not applicable for internships'
+                      : 'Select one or more — e.g. all three if anyone can apply'}
+                  </p>
                 </div>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <div>
                   <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">
-                    Min Salary
+                    Min Salary (Optional)
                   </label>
                   <input
                     type="number"
@@ -624,7 +776,7 @@ export default function EmployerDashboard() {
 
                 <div>
                   <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">
-                    Max Salary
+                    Max Salary (Optional)
                   </label>
                   <input
                     type="number"
@@ -639,13 +791,14 @@ export default function EmployerDashboard() {
 
                 <div>
                   <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">
-                    Currency
+                    Currency (Optional)
                   </label>
                   <select
                     value={formData.currency}
                     onChange={(e) => setFormData({ ...formData, currency: e.target.value })}
                     className="w-full px-4 py-2.5 rounded-2xl border border-slate-200 bg-slate-50 text-sm text-slate-900 focus:outline-none focus:border-slate-400 cursor-pointer"
                   >
+                    <option value="">Select currency</option>
                     <option value="BDT">BDT</option>
                     <option value="USD">USD</option>
                   </select>
@@ -665,7 +818,7 @@ export default function EmployerDashboard() {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">
-                    Skills (Comma separated)
+                    Skills (Optional)
                   </label>
                   <input
                     type="text"
@@ -691,7 +844,7 @@ export default function EmployerDashboard() {
 
               <div>
                 <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">
-                  Job Description *
+                  Job Description <span className="text-red-500">*</span>
                 </label>
                 <textarea
                   rows={4}

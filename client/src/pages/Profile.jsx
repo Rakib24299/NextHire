@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import api from '../api/axios';
 import { useAuth } from '../context/AuthContext';
-import { Save, ExternalLink, User, Building2, Upload } from 'lucide-react';
+import { Save, ExternalLink, User, Building2, Upload, Camera } from 'lucide-react';
 
 export default function Profile() {
   const { user, updateUser } = useAuth();
@@ -38,6 +38,7 @@ export default function Profile() {
     industry: user?.company?.industry || '',
     size: user?.company?.size || '',
     location: user?.company?.location || '',
+    address: user?.company?.address || '',
     website: user?.company?.website || '',
     linkedinUrl: user?.company?.linkedinUrl || '',
     twitterUrl: user?.company?.twitterUrl || '',
@@ -50,9 +51,7 @@ export default function Profile() {
     form.append('file', file);
     try {
       setUploadingField(target);
-      const res = await api.post('/upload', form, {
-        headers: { 'Content-Type': 'multipart/form-data' },
-      });
+      const res = await api.post('/upload', form);
       if (res.data.success && res.data.url) {
         const uploadedUrl = res.data.url;
         if (target === 'avatar') {
@@ -116,18 +115,35 @@ export default function Profile() {
         {/* Header */}
         <div className="p-6 sm:p-8 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex items-center gap-4">
-            <div className="w-16 h-16 rounded-full bg-slate-900 border border-slate-200 text-white flex items-center justify-center shrink-0 overflow-hidden">
-              {(isEmployer ? company.logo : profile.avatar) ? (
-                <img
-                  src={isEmployer ? company.logo : profile.avatar}
-                  alt={user?.name || 'Profile'}
-                  className="w-full h-full object-cover"
+            <div className="relative shrink-0">
+              <div className="w-16 h-16 rounded-full bg-slate-900 border border-slate-200 text-white flex items-center justify-center overflow-hidden">
+                {(isEmployer ? company.logo : profile.avatar) ? (
+                  <img
+                    src={isEmployer ? company.logo : profile.avatar}
+                    alt={user?.name || 'Profile'}
+                    className="w-full h-full object-cover"
+                  />
+                ) : isEmployer ? (
+                  <Building2 className="w-6 h-6" />
+                ) : (
+                  <User className="w-6 h-6" />
+                )}
+              </div>
+              <label
+                className="absolute -bottom-1 -right-1 w-7 h-7 rounded-full bg-slate-900 text-white flex items-center justify-center border-2 border-white shadow cursor-pointer hover:bg-slate-700 transition-colors"
+                title={isEmployer ? 'Update logo' : 'Update photo'}
+              >
+                <Camera className="w-3.5 h-3.5" />
+                <input
+                  type="file"
+                  accept="image/*"
+                  className="hidden"
+                  disabled={uploadingField === (isEmployer ? 'companyLogo' : 'avatar')}
+                  onChange={(e) =>
+                    handleFileUpload(e.target.files?.[0], isEmployer ? 'companyLogo' : 'avatar')
+                  }
                 />
-              ) : isEmployer ? (
-                <Building2 className="w-6 h-6" />
-              ) : (
-                <User className="w-6 h-6" />
-              )}
+              </label>
             </div>
             <div>
               <p className="text-xs font-bold uppercase tracking-wider text-slate-400">
@@ -209,32 +225,6 @@ export default function Profile() {
 
                 <div>
                   <label className="block text-xs font-semibold text-slate-600 mb-1.5">
-                    Company Logo URL
-                  </label>
-                  <div className="flex gap-2">
-                    <input
-                      type="url"
-                      value={company.logo}
-                      onChange={(e) => setCompany({ ...company, logo: e.target.value })}
-                      placeholder="https://..."
-                      className="flex-1 min-w-0 px-4 py-2.5 border border-slate-200 bg-slate-50 text-sm focus:outline-none focus:border-slate-400"
-                    />
-                    <label className="inline-flex items-center gap-1.5 px-3.5 py-2.5 border border-slate-200 bg-white hover:bg-slate-100 text-xs font-semibold text-slate-700 cursor-pointer shrink-0">
-                      <Upload className="w-3.5 h-3.5" />
-                      <span>{uploadingField === 'companyLogo' ? '...' : 'Upload'}</span>
-                      <input
-                        type="file"
-                        accept="image/*"
-                        className="hidden"
-                        disabled={uploadingField === 'companyLogo'}
-                        onChange={(e) => handleFileUpload(e.target.files?.[0], 'companyLogo')}
-                      />
-                    </label>
-                  </div>
-                </div>
-
-                <div>
-                  <label className="block text-xs font-semibold text-slate-600 mb-1.5">
                     Industry
                   </label>
                   <input
@@ -268,6 +258,19 @@ export default function Profile() {
                     value={company.location}
                     onChange={(e) => setCompany({ ...company, location: e.target.value })}
                     placeholder="e.g. Dhaka, Bangladesh"
+                    className="w-full px-4 py-2.5 border border-slate-200 bg-slate-50 text-sm focus:outline-none focus:border-slate-400"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-slate-600 mb-1.5">
+                    Office Address
+                  </label>
+                  <input
+                    type="text"
+                    value={company.address}
+                    onChange={(e) => setCompany({ ...company, address: e.target.value })}
+                    placeholder="e.g. House 12, Road 5, Banani, Dhaka"
                     className="w-full px-4 py-2.5 border border-slate-200 bg-slate-50 text-sm focus:outline-none focus:border-slate-400"
                   />
                 </div>

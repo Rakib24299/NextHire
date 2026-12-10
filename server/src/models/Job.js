@@ -16,6 +16,19 @@ const jobSchema = new mongoose.Schema(
       trim: true,
       maxlength: [100, 'Title cannot exceed 100 characters']
     },
+    // কোন পজিশনে লোক নেওয়া হবে (যেমন: Frontend Developer)
+    position: {
+      type: String,
+      trim: true,
+      maxlength: [100, 'Position cannot exceed 100 characters'],
+      default: ''
+    },
+    // কয়জন লোক নেওয়া হবে (সিট/ভ্যাকেন্সি সংখ্যা)
+    vacancies: {
+      type: Number,
+      default: 1,
+      min: [1, 'Vacancies must be at least 1']
+    },
     // বিস্তারিত বিবরণ
     description: {
       type: String,
@@ -71,6 +84,16 @@ const jobSchema = new mongoose.Schema(
       },
       default: 'fresher'
     },
+    // যেসব অভিজ্ঞতার স্তরের প্রার্থী আবেদন করতে পারবে (multi-select: fresher / junior / mid)
+    experienceLevels: [
+      {
+        type: String,
+        enum: {
+          values: ['fresher', 'junior', 'mid'],
+          message: 'Experience level must be fresher, junior, or mid'
+        }
+      }
+    ],
     // স্যালারি তথ্য
     salary: {
       min: { type: Number, default: 0 },

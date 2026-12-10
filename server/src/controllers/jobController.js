@@ -5,6 +5,20 @@ import { Application } from '../models/Application.js';
 
 const escapeRegex = (str) => String(str).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
+const VALID_EXPERIENCE_LEVELS = ['fresher', 'junior', 'mid'];
+
+// Accepts a single level string (legacy) or an array, returns unique valid levels
+const normalizeExperienceLevels = (input) => {
+  const list = Array.isArray(input) ? input : input ? [input] : [];
+  return [
+    ...new Set(
+      list
+        .map((level) => String(level).trim().toLowerCase())
+        .filter((level) => VALID_EXPERIENCE_LEVELS.includes(level))
+    )
+  ];
+};
+
 /**
  * @desc    নতুন চাকরি পোস্ট করা
  * @route   POST /api/v1/jobs
@@ -14,6 +28,8 @@ export const createJob = async (req, res) => {
   try {
     const {
       title,
+      position,
+      vacancies,
       description,
       companyName,
       companyLogo,
@@ -22,6 +38,7 @@ export const createJob = async (req, res) => {
       jobType,
       category,
       experienceLevel,
+      experienceLevels,
       salary,
       skillsRequired,
       deadline
@@ -35,10 +52,25 @@ export const createJob = async (req, res) => {
       });
     }
 
+    if (vacancies !== undefined && (isNaN(Number(vacancies)) || Number(vacancies) < 1)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Vacancies must be at least 1.'
+      });
+    }
+
+    const requestedLevels = normalizeExperienceLevels(experienceLevels);
+    const pickedLevels = requestedLevels.length
+      ? requestedLevels
+      : normalizeExperienceLevels(experienceLevel);
+    const finalLevels = pickedLevels.length ? pickedLevels : ['fresher'];
+
     // ২. নতুন চাকরি তৈরি (লগইন থাকা ইউজারকে employerId হিসেবে সেট করা)
     const job = await Job.create({
       employerId: req.user.id,
       title,
+      position: (typeof position === 'string' && position.trim()) ? position.trim() : title,
+      vacancies: vacancies ? Math.max(1, parseInt(vacancies, 10) || 1) : 1,
       description,
       companyName,
       companyLogo: companyLogo || '',
@@ -46,7 +78,8 @@ export const createJob = async (req, res) => {
       workplaceType: workplaceType || 'onsite',
       jobType,
       category: category || 'IT & Software',
-      experienceLevel: experienceLevel || 'fresher',
+      experienceLevel: finalLevels[0],
+      experienceLevels: finalLevels,
       salary: salary || { min: 0, max: 0, currency: 'BDT', isNegotiable: false },
       skillsRequired: Array.isArray(skillsRequired) ? skillsRequired : [],
       deadline: deadline ? new Date(deadline) : null
@@ -95,18 +128,19 @@ export const getAllJobs = async (req, res) => {
       ]
     };
 
+    const filterConditions = [];
+
     // ১. কি-ওয়ার্ড সার্চ (টাইটেল, কোম্পানি অথবা স্কিল দিয়ে)
     if (search) {
       const safeSearch = escapeRegex(search.trim());
-      query.$and = [
-        {
-          $or: [
-            { title: { $regex: safeSearch, $options: 'i' } },
-            { companyName: { $regex: safeSearch, $options: 'i' } },
-            { skillsRequired: { $regex: safeSearch, $options: 'i' } }
-          ]
-        }
-      ];
+      filterConditions.push({
+        $or: [
+          { title: { $regex: safeSearch, $options: 'i' } },
+          { position: { $regex: safeSearch, $options: 'i' } },
+          { companyName: { $regex: safeSearch, $options: 'i' } },
+          { skillsRequired: { $regex: safeSearch, $options: 'i' } }
+        ]
+      });
     }
 
     // ২. স্পেসিফিক ফিল্টারিং
@@ -120,10 +154,19 @@ export const getAllJobs = async (req, res) => {
       query.workplaceType = workplaceType;
     }
     if (experienceLevel) {
-      query.experienceLevel = experienceLevel;
+      filterConditions.push({
+        $or: [
+          { experienceLevels: experienceLevel },
+          { experienceLevel: experienceLevel }
+        ]
+      });
     }
     if (location) {
       query.location = { $regex: escapeRegex(location.trim()), $options: 'i' };
+    }
+
+    if (filterConditions.length) {
+      query.$and = filterConditions;
     }
 
     // ৩. সর্টিং অপশন
@@ -255,6 +298,8 @@ export const updateJob = async (req, res) => {
     // Whitelist allowed fields to prevent mass assignment
     const allowedFields = [
       'title',
+      'position',
+      'vacancies',
       'description',
       'companyName',
       'companyLogo',
@@ -263,6 +308,7 @@ export const updateJob = async (req, res) => {
       'jobType',
       'category',
       'experienceLevel',
+      'experienceLevels',
       'salary',
       'skillsRequired',
       'status',
@@ -272,6 +318,18 @@ export const updateJob = async (req, res) => {
     for (const field of allowedFields) {
       if (req.body[field] !== undefined) {
         updates[field] = req.body[field];
+      }
+    }
+
+    // Keep legacy single level in sync with the multi-select list
+    if (req.body.experienceLevels !== undefined || req.body.experienceLevel !== undefined) {
+      const requested = normalizeExperienceLevels(req.body.experienceLevels);
+      const picked = requested.length
+        ? requested
+        : normalizeExperienceLevels(req.body.experienceLevel);
+      if (picked.length) {
+        updates.experienceLevels = picked;
+        updates.experienceLevel = picked[0];
       }
     }
 
