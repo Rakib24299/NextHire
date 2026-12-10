@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link, useNavigate, Navigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import { User, Mail, Lock, Eye, EyeOff, ArrowRight, Briefcase, UserCheck } from 'lucide-react';
+import { User, Mail, Lock, Eye, EyeOff, ArrowRight, Briefcase, UserCheck, Building2 } from 'lucide-react';
 
 export default function Register() {
   const { user, register } = useAuth();
@@ -9,6 +9,7 @@ export default function Register() {
 
   const [role, setRole] = useState('seeker');
   const [name, setName] = useState('');
+  const [companyName, setCompanyName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -32,6 +33,7 @@ export default function Register() {
       email: email.trim(),
       password,
       role,
+      companyName: role === 'employer' ? companyName.trim() : '',
     });
     setSubmitting(false);
 
@@ -104,6 +106,29 @@ export default function Register() {
               />
             </div>
           </div>
+
+          {role === 'employer' && (
+            <div>
+              <label
+                htmlFor="register-company"
+                className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-2"
+              >
+                Company Name <span className="text-red-500">*</span>
+              </label>
+              <div className="flex items-center gap-2.5 px-4 py-2.5 border border-slate-200 bg-slate-50 focus-within:border-slate-400">
+                <Building2 className="w-4 h-4 text-slate-400 shrink-0" />
+                <input
+                  id="register-company"
+                  type="text"
+                  required
+                  value={companyName}
+                  onChange={(e) => setCompanyName(e.target.value)}
+                  placeholder="e.g. NextHire Tech"
+                  className="w-full bg-transparent text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none"
+                />
+              </div>
+            </div>
+          )}
 
           <div>
             <label

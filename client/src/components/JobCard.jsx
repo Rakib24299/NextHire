@@ -122,17 +122,20 @@ export default function JobCard({ job, isSaved: initialSaved = false, onToggleSa
           <span className="capitalize text-xs font-semibold px-3 py-1 rounded-full bg-blue-50 text-blue-700 border border-blue-200/50">
             {job.jobType}
           </span>
-          <span className="capitalize text-xs font-semibold px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200/50">
-            {(job.experienceLevels?.length ? job.experienceLevels : [job.experienceLevel || 'fresher']).join(', ')}
-          </span>
+          {job.jobType !== 'internship' && (
+            <span className="capitalize text-xs font-semibold px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200/50">
+              {(job.experienceLevels?.length ? job.experienceLevels : [job.experienceLevel || 'fresher']).join(', ')}
+            </span>
+          )}
           <span className="text-xs font-semibold px-3 py-1 rounded-full bg-amber-50 text-amber-700 border border-amber-200/50">
             Vacancy: {job.vacancies || 1}
           </span>
-          {job.skillsRequired?.slice(0, 2).map((skill, idx) => (
-            <span key={idx} className="text-xs font-medium px-2.5 py-1 rounded-full bg-slate-50 text-slate-600 border border-slate-200">
-              {skill}
-            </span>
-          ))}
+          {job.jobType !== 'internship' &&
+            job.skillsRequired?.slice(0, 2).map((skill, idx) => (
+              <span key={idx} className="text-xs font-medium px-2.5 py-1 rounded-full bg-slate-50 text-slate-600 border border-slate-200">
+                {skill}
+              </span>
+            ))}
         </div>
       </div>
 

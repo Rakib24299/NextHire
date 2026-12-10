@@ -3,6 +3,7 @@ import {
   applyToJob,
   getMyApplications,
   getJobApplicants,
+  getApplicationResume,
   updateApplicationStatus,
   withdrawApplication
 } from '../controllers/applicationController.js';
@@ -18,6 +19,9 @@ router.get('/my-applications', protect, authorizeRoles('seeker'), getMyApplicati
 
 // ৩. রিক্রুটার রুট: একটি নির্দিষ্ট চাকরির সব আবেদনকারীদের তালিকা দেখা
 router.get('/job/:jobId', protect, authorizeRoles('employer', 'admin'), getJobApplicants);
+
+// ৩.বি. আবেদনকারীর রিজুমে PDF প্রিভিউ (employer / applicant / admin)
+router.get('/:applicationId/resume', protect, getApplicationResume);
 
 // ৪. রিক্রুটার রুট: কোনো প্রার্থীর আবেদনের স্ট্যাটাস পরিবর্তন করা (Shortlisted/Rejected)
 router.patch('/:applicationId/status', protect, authorizeRoles('employer', 'admin'), updateApplicationStatus);

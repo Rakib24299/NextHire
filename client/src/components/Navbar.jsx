@@ -127,24 +127,7 @@ export default function Navbar() {
           <div className="hidden lg:flex items-center gap-3">
             {user ? (
               <div className="flex items-center gap-2.5 relative">
-                {user.role === 'seeker' && (
-                  <>
-                    <Link
-                      to="/seeker/applications"
-                      className="px-3.5 py-2 rounded-full border border-slate-200 hover:border-slate-300 text-xs font-semibold text-slate-700 hover:text-slate-900 transition-all bg-white"
-                    >
-                      Applied
-                    </Link>
-                    <Link
-                      to="/seeker/saved-jobs"
-                      className="px-3.5 py-2 rounded-full border border-slate-200 hover:border-slate-300 text-xs font-semibold text-slate-700 hover:text-slate-900 transition-all bg-white"
-                    >
-                      Saved
-                    </Link>
-                  </>
-                )}
-
-                {user.role !== 'employer' && (
+                {user.role === 'admin' && (
                   <Link
                     to="/history"
                     className="px-3.5 py-2 rounded-full border border-slate-200 hover:border-slate-300 text-xs font-semibold text-slate-700 hover:text-slate-900 transition-all bg-white"
@@ -179,7 +162,7 @@ export default function Navbar() {
                   >
                     <Bell className="w-4 h-4" />
                     {unreadCount > 0 && (
-                      <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-blue-600 text-white text-[10px] font-bold flex items-center justify-center">
+                      <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-red-500 text-white text-[10px] font-bold flex items-center justify-center">
                         {unreadCount > 9 ? '9+' : unreadCount}
                       </span>
                     )}
@@ -209,7 +192,7 @@ export default function Navbar() {
                               to="/notifications"
                               onClick={() => setNotifOpen(false)}
                               className={`block p-3.5 hover:bg-slate-50 ${
-                                !n.isRead ? 'bg-blue-50/40' : ''
+                                !n.isRead ? 'bg-red-50/60' : ''
                               }`}
                             >
                               <p className="text-xs font-bold text-slate-900">{n.title}</p>
@@ -296,24 +279,6 @@ export default function Navbar() {
           <div className="pt-4 border-t border-slate-100 flex flex-col gap-2">
             {user ? (
               <>
-                {user.role === 'seeker' && (
-                  <>
-                    <Link
-                      to="/seeker/applications"
-                      onClick={() => setMobileMenuOpen(false)}
-                      className="w-full text-center py-2.5 rounded-full border border-slate-200 text-slate-700 font-medium text-sm"
-                    >
-                      Applied Jobs
-                    </Link>
-                    <Link
-                      to="/seeker/saved-jobs"
-                      onClick={() => setMobileMenuOpen(false)}
-                      className="w-full text-center py-2.5 rounded-full border border-slate-200 text-slate-700 font-medium text-sm"
-                    >
-                      Saved Jobs
-                    </Link>
-                  </>
-                )}
                 {user.role === 'employer' && (
                   <Link
                     to="/employer/dashboard"
@@ -337,13 +302,15 @@ export default function Navbar() {
                 >
                   Notifications {unreadCount > 0 ? `(${unreadCount})` : ''}
                 </Link>
-                <Link
-                  to="/history"
-                  onClick={() => setMobileMenuOpen(false)}
-                  className="w-full text-center py-2.5 rounded-full border border-slate-200 text-slate-700 font-medium text-sm"
-                >
-                  Expired Jobs History
-                </Link>
+                {user.role !== 'seeker' && (
+                  <Link
+                    to="/history"
+                    onClick={() => setMobileMenuOpen(false)}
+                    className="w-full text-center py-2.5 rounded-full border border-slate-200 text-slate-700 font-medium text-sm"
+                  >
+                    Expired Jobs History
+                  </Link>
+                )}
                 <Link
                   to="/about"
                   onClick={() => setMobileMenuOpen(false)}

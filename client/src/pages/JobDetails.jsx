@@ -245,23 +245,6 @@ export default function JobDetails() {
 
   return (
     <div className="bg-[#FAFAFA] min-h-screen text-slate-900">
-      {/* Top Breadcrumb Bar */}
-      <div className="bg-white border-b border-slate-200">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex items-center justify-between">
-          <Link
-            to="/jobs"
-            className="inline-flex items-center gap-2 text-xs font-semibold text-slate-600 hover:text-slate-900 transition-colors"
-          >
-            <ArrowLeft className="w-4 h-4" />
-            <span>Back to All Jobs</span>
-          </Link>
-
-          <span className="text-xs font-semibold text-slate-400">
-            Posted {new Date(job.createdAt).toLocaleDateString()}
-          </span>
-        </div>
-      </div>
-
       {/* Main Container (Flush, No Gap) */}
       <div className="max-w-7xl mx-auto border-x border-b border-slate-200 bg-white">
         {/* Job Header */}
@@ -309,9 +292,11 @@ export default function JobDetails() {
                 <span className="capitalize text-xs font-semibold px-3 py-1 rounded-full bg-slate-100 text-slate-700 border border-slate-200">
                   {job.workplaceType || 'onsite'}
                 </span>
-                <span className="capitalize text-xs font-semibold px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200/60">
-                  {(job.experienceLevels?.length ? job.experienceLevels : [job.experienceLevel || 'fresher']).join(', ')}
-                </span>
+                {job.jobType !== 'internship' && (
+                  <span className="capitalize text-xs font-semibold px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200/60">
+                    {(job.experienceLevels?.length ? job.experienceLevels : [job.experienceLevel || 'fresher']).join(', ')}
+                  </span>
+                )}
               </div>
             </div>
           </div>
@@ -424,6 +409,15 @@ export default function JobDetails() {
                   </p>
                 </div>
 
+                {job.createdAt && (
+                  <div className="min-w-0">
+                    <p className="text-xs text-slate-400 font-medium">Posted</p>
+                    <p className="text-sm font-bold text-slate-900 mt-0.5">
+                      {new Date(job.createdAt).toLocaleDateString()}
+                    </p>
+                  </div>
+                )}
+
                 <div className="flex items-start gap-3">
                   <Briefcase className="w-4 h-4 text-slate-400 mt-0.5 shrink-0" />
                   <div className="min-w-0">
@@ -442,15 +436,17 @@ export default function JobDetails() {
                   </div>
                 </div>
 
-                <div className="flex items-start gap-3">
-                  <Award className="w-4 h-4 text-slate-400 mt-0.5 shrink-0" />
-                  <div className="min-w-0">
-                    <p className="text-xs text-slate-400 font-medium">Experience Level</p>
-                    <p className="text-sm font-semibold text-slate-800 capitalize">
-                      {(job.experienceLevels?.length ? job.experienceLevels : [job.experienceLevel || 'fresher']).join(', ')}
-                    </p>
+                {job.jobType !== 'internship' && (
+                  <div className="flex items-start gap-3">
+                    <Award className="w-4 h-4 text-slate-400 mt-0.5 shrink-0" />
+                    <div className="min-w-0">
+                      <p className="text-xs text-slate-400 font-medium">Experience Level</p>
+                      <p className="text-sm font-semibold text-slate-800 capitalize">
+                        {(job.experienceLevels?.length ? job.experienceLevels : [job.experienceLevel || 'fresher']).join(', ')}
+                      </p>
+                    </div>
                   </div>
-                </div>
+                )}
 
                 {job.deadline && (
                   <div className="flex items-start gap-3">

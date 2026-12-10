@@ -927,7 +927,7 @@ export default function EmployerDashboard() {
 
                       <div className="flex items-center gap-2">
                         <a
-                          href={app.resumeUrl}
+                          href={`${api.defaults.baseURL}/applications/${app._id}/resume`}
                           target="_blank"
                           rel="noreferrer"
                           className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full border border-slate-200 bg-slate-50 hover:bg-slate-100 text-xs font-semibold text-slate-700"

@@ -197,6 +197,61 @@ export const getJobApplicants = async (req, res) => {
 };
 
 /**
+ * @desc    Serve an applicant resume PDF inline (for employer/seeker preview)
+ * @route   GET /api/v1/applications/:applicationId/resume
+ * @access  Protected (Job owner employer, applicant seeker, or admin)
+ */
+export const getApplicationResume = async (req, res) => {
+  try {
+    const { applicationId } = req.params;
+
+    if (!mongoose.Types.ObjectId.isValid(applicationId)) {
+      return res.status(400).json({ success: false, message: 'Invalid application ID format.' });
+    }
+
+    const application = await Application.findById(applicationId).select(
+      'seekerId employerId resumeUrl'
+    );
+    if (!application) {
+      return res.status(404).json({ success: false, message: 'Application not found.' });
+    }
+
+    const isEmployerOwner = application.employerId.toString() === req.user.id;
+    const isApplicant = application.seekerId.toString() === req.user.id;
+    if (!isEmployerOwner && !isApplicant && req.user.role !== 'admin') {
+      return res.status(403).json({
+        success: false,
+        message: 'Access denied: You cannot view this resume.'
+      });
+    }
+
+    // External (non-Cloudinary) resume links are opened directly
+    if (!application.resumeUrl.startsWith('https://res.cloudinary.com/')) {
+      return res.redirect(application.resumeUrl);
+    }
+
+    // Cloudinary serves raw PDFs without extension as attachments, so proxy
+    // the bytes with an inline PDF response the browser can preview
+    const upstream = await fetch(application.resumeUrl);
+    if (!upstream.ok) {
+      return res.status(502).json({ success: false, message: 'Failed to fetch resume file.' });
+    }
+
+    const buffer = Buffer.from(await upstream.arrayBuffer());
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Content-Disposition', `inline; filename="resume-${applicationId}.pdf"`);
+    res.setHeader('Content-Length', buffer.length);
+    return res.send(buffer);
+  } catch (error) {
+    console.error('Get Resume Error:', error);
+    return res.status(500).json({
+      success: false,
+      message: error.message || 'Server error while fetching resume.'
+    });
+  }
+};
+
+/**
  * @desc    চাকরিদাতা কোনো প্রার্থীর আবেদনের স্ট্যাটাস পরিবর্তন করা
  * @route   PATCH /api/v1/applications/:applicationId/status
  * @access  Protected (Only Job Owner Employer)

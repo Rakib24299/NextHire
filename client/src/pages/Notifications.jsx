@@ -139,13 +139,13 @@ export default function Notifications() {
                 <div
                   key={item._id}
                   className={`p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 transition-colors ${
-                    item.isRead ? 'bg-white' : 'bg-blue-50/40'
+                    item.isRead ? 'bg-white' : 'bg-red-50/60'
                   }`}
                 >
                   <div className="space-y-1">
                     <div className="flex items-center gap-2">
                       {!item.isRead && (
-                        <span className="w-2 h-2 rounded-full bg-blue-600 shrink-0" />
+                        <span className="w-2 h-2 rounded-full bg-red-500 shrink-0" />
                       )}
                       <h3 className="text-sm font-bold text-slate-900">{item.title}</h3>
                       <span className="text-[11px] text-slate-400">

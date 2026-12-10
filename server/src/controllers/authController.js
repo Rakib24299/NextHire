@@ -12,13 +12,23 @@ import { generateTokenAndSetCookie } from '../utils/generateToken.js';
  */
 export const register = async (req, res) => {
   try {
-    const { name, email, password, role } = req.body;
+    const { name, email, password, role, companyName, company } = req.body;
 
     // ১. ভ্যালিডেশন
     if (!name || !email || !password) {
       return res.status(400).json({
         success: false,
         message: 'Please provide name, email, and password.'
+      });
+    }
+
+    const resolvedRole = role === 'employer' ? 'employer' : 'seeker';
+    const resolvedCompanyName = String(companyName || company?.name || '').trim();
+
+    if (resolvedRole === 'employer' && !resolvedCompanyName) {
+      return res.status(400).json({
+        success: false,
+        message: 'Please provide your company name.'
       });
     }
 
@@ -36,7 +46,8 @@ export const register = async (req, res) => {
       name,
       email: email.toLowerCase(),
       password,
-      role: role === 'employer' ? 'employer' : 'seeker'
+      role: resolvedRole,
+      company: resolvedRole === 'employer' ? { name: resolvedCompanyName } : undefined
     });
 
     // ৪. টোকেন জেনারেট ও কুকিতে পাঠানো
@@ -200,6 +211,7 @@ export const updateProfile = async (req, res) => {
         'graduationYear',
         'experience',
         'resumeUrl',
+        'facebookUrl',
         'linkedinUrl',
         'githubUrl',
         'portfolioUrl',

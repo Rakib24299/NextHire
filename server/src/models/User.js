@@ -43,6 +43,7 @@ const userSchema = new mongoose.Schema(
       graduationYear: { type: String, default: '' },
       experience: { type: String, default: '' },
       resumeUrl: { type: String, default: '' },
+      facebookUrl: { type: String, default: '' },
       linkedinUrl: { type: String, default: '' },
       githubUrl: { type: String, default: '' },
       portfolioUrl: { type: String, default: '' },
