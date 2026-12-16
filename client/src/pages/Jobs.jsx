@@ -207,9 +207,10 @@ export default function Jobs() {
 
               <button
                 type="submit"
-                className="flex-1 sm:flex-none px-7 py-3 rounded-full bg-slate-900 hover:bg-slate-700 text-white text-sm font-semibold transition-colors shadow-sm cursor-pointer"
+                aria-label="Search Jobs"
+                className="flex-1 sm:flex-none px-7 py-3 rounded-full bg-slate-900 hover:bg-slate-700 text-white text-sm font-semibold transition-colors shadow-sm cursor-pointer flex items-center justify-center"
               >
-                Search Jobs
+                <Search className="w-4 h-4" />
               </button>
             </div>
           </form>

@@ -1,10 +1,12 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Link, useNavigate, Navigate } from 'react-router-dom';
+import toast from 'react-hot-toast';
+import api from '../api/axios';
 import { useAuth } from '../context/AuthContext';
-import { User, Mail, Lock, Eye, EyeOff, ArrowRight, Briefcase, UserCheck, Building2 } from 'lucide-react';
+import { User, Mail, Lock, Eye, EyeOff, ArrowRight, Briefcase, UserCheck, Building2, CheckCircle2 } from 'lucide-react';
 
 export default function Register() {
-  const { user, register } = useAuth();
+  const { user } = useAuth();
   const navigate = useNavigate();
 
   const [role, setRole] = useState('seeker');
@@ -14,6 +16,23 @@ export default function Register() {
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [step, setStep] = useState('details');
+  const [showSuccessPopup, setShowSuccessPopup] = useState(false);
+  const [otp, setOtp] = useState('');
+  const [devOtp, setDevOtp] = useState('');
+  const [resendIn, setResendIn] = useState(0);
+
+  useEffect(() => {
+    if (resendIn <= 0) return;
+    const timer = setTimeout(() => setResendIn((s) => s - 1), 1000);
+    return () => clearTimeout(timer);
+  }, [resendIn]);
+
+  useEffect(() => {
+    if (!showSuccessPopup) return;
+    const timer = setTimeout(() => navigate('/login'), 2500);
+    return () => clearTimeout(timer);
+  }, [showSuccessPopup, navigate]);
 
   // Redirect if already authenticated
   if (user) {
@@ -25,20 +44,68 @@ export default function Register() {
     );
   }
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    setSubmitting(true);
-    const res = await register({
+  const requestOtp = async () => {
+    const res = await api.post('/auth/request-signup-otp', {
       name: name.trim(),
       email: email.trim(),
       password,
       role,
       companyName: role === 'employer' ? companyName.trim() : '',
     });
-    setSubmitting(false);
+    return res.data;
+  };
 
-    if (res?.success) {
-      navigate(res.user.role === 'employer' ? '/employer/dashboard' : '/seeker/dashboard');
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    try {
+      setSubmitting(true);
+      const data = await requestOtp();
+      setDevOtp(data.devOtp || '');
+      setOtp('');
+      setStep('otp');
+      setResendIn(30);
+      toast.success(data.message || 'Verification code sent to your email.');
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Failed to send verification code.');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleResendOtp = async () => {
+    try {
+      setSubmitting(true);
+      const data = await requestOtp();
+      setDevOtp(data.devOtp || '');
+      setOtp('');
+      setResendIn(30);
+      toast.success(data.message || 'A new verification code was sent.');
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Failed to resend verification code.');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleVerifyOtp = async (e) => {
+    e.preventDefault();
+    try {
+      setSubmitting(true);
+      const res = await api.post('/auth/verify-signup-otp', {
+        name: name.trim(),
+        email: email.trim(),
+        password,
+        role,
+        companyName: role === 'employer' ? companyName.trim() : '',
+        otp,
+      });
+      if (res.data.success) {
+        setShowSuccessPopup(true);
+      }
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Invalid verification code.');
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -56,6 +123,7 @@ export default function Register() {
         </div>
 
         {/* Role Switcher Tabs (Flush, No Gap) */}
+        {step === 'details' && (
         <div className="flex border-b border-slate-200 divide-x divide-slate-200">
           <button
             type="button"
@@ -83,8 +151,10 @@ export default function Register() {
             <span>Hiring Talent</span>
           </button>
         </div>
+        )}
 
-        {/* Registration Form */}
+        {/* Registration Form / OTP Verification */}
+        {step === 'details' ? (
         <form onSubmit={handleSubmit} className="p-6 sm:p-8 space-y-5 border-b border-slate-200">
           <div>
             <label
@@ -186,10 +256,79 @@ export default function Register() {
             disabled={submitting}
             className="w-full py-3 rounded-full bg-slate-900 hover:bg-slate-700 text-white text-sm font-semibold transition-colors flex items-center justify-center gap-2 disabled:opacity-50 cursor-pointer"
           >
-            <span>{submitting ? 'Creating account...' : 'Create Account'}</span>
+            <span>{submitting ? 'Signing Up...' : 'Sign Up'}</span>
             <ArrowRight className="w-4 h-4" />
           </button>
         </form>
+        ) : (
+          <div className="p-6 sm:p-8 space-y-5 border-b border-slate-200">
+            <div>
+              <h2 className="text-lg font-extrabold text-slate-900">Check your email</h2>
+              <p className="text-xs text-slate-500 mt-1 leading-relaxed">
+                We sent a 6-digit verification code to{' '}
+                <span className="font-semibold text-slate-800">{email}</span>. Enter it below to
+                finish creating your account.
+              </p>
+            </div>
+
+            {devOtp && (
+              <div className="bg-amber-50 border border-amber-200 rounded-2xl px-4 py-3 text-xs text-amber-800">
+                Demo mode (email not configured): your code is{' '}
+                <span className="font-bold">{devOtp}</span>
+              </div>
+            )}
+
+            <form onSubmit={handleVerifyOtp} className="space-y-5">
+              <div>
+                <label
+                  htmlFor="register-otp"
+                  className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-2"
+                >
+                  Verification Code
+                </label>
+                <input
+                  id="register-otp"
+                  type="text"
+                  inputMode="numeric"
+                  autoComplete="one-time-code"
+                  required
+                  maxLength={6}
+                  value={otp}
+                  onChange={(e) => setOtp(e.target.value.replace(/\D/g, ''))}
+                  placeholder="Enter 6-digit code"
+                  className="w-full px-4 py-2.5 border border-slate-200 bg-slate-50 text-center text-lg font-bold tracking-[0.3em] text-slate-900 placeholder:text-slate-400 placeholder:font-normal placeholder:tracking-normal focus:outline-none focus:border-slate-400"
+                />
+              </div>
+
+              <button
+                type="submit"
+                disabled={submitting}
+                className="w-full py-3 rounded-full bg-slate-900 hover:bg-slate-700 text-white text-sm font-semibold transition-colors flex items-center justify-center gap-2 disabled:opacity-50 cursor-pointer"
+              >
+                <span>{submitting ? 'Verifying...' : 'Verify & Create Account'}</span>
+                <ArrowRight className="w-4 h-4" />
+              </button>
+            </form>
+
+            <div className="flex items-center justify-between text-xs">
+              <button
+                type="button"
+                onClick={() => setStep('details')}
+                className="font-semibold text-slate-600 hover:text-slate-900 cursor-pointer"
+              >
+                Back to details
+              </button>
+              <button
+                type="button"
+                disabled={resendIn > 0 || submitting}
+                onClick={handleResendOtp}
+                className="font-semibold text-blue-600 hover:text-blue-800 disabled:text-slate-400 disabled:cursor-not-allowed cursor-pointer"
+              >
+                {resendIn > 0 ? `Resend code in ${resendIn}s` : 'Resend code'}
+              </button>
+            </div>
+          </div>
+        )}
 
         {/* Footer Link */}
         <div className="p-6 sm:px-8 text-center text-xs text-slate-600">
@@ -198,6 +337,28 @@ export default function Register() {
             Sign In
           </Link>
         </div>
+
+        {showSuccessPopup && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4">
+            <div className="bg-white border border-slate-200 rounded-3xl max-w-sm w-full p-8 text-center shadow-2xl">
+              <div className="w-16 h-16 mx-auto rounded-full bg-emerald-50 border border-emerald-200/60 text-emerald-600 flex items-center justify-center mb-4">
+                <CheckCircle2 className="w-8 h-8" />
+              </div>
+              <h2 className="text-xl font-extrabold text-slate-900 mb-2">Verification Complete</h2>
+              <p className="text-sm text-slate-500 leading-relaxed mb-6">
+                Your account has been created successfully. You will be redirected to the login
+                page shortly.
+              </p>
+              <button
+                type="button"
+                onClick={() => navigate('/login')}
+                className="w-full py-3 rounded-full bg-slate-900 hover:bg-slate-700 text-white text-sm font-semibold transition-colors cursor-pointer"
+              >
+                Go to Login
+              </button>
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );

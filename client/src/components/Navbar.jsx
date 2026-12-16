@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import api from '../api/axios';
 import { useAuth } from '../context/AuthContext';
-import { Briefcase, Menu, X, ArrowUpRight, LogOut, Bell, User } from 'lucide-react';
+import { Menu, X, ArrowUpRight, LogOut, Bell, User } from 'lucide-react';
 
 export default function Navbar() {
   const { user, logout } = useAuth();
@@ -60,8 +60,12 @@ export default function Navbar() {
             }
             className="flex items-center gap-2 group"
           >
-            <div className="w-10 h-10 rounded-xl bg-slate-900 flex items-center justify-center text-white shadow-md group-hover:scale-105 transition-transform duration-200">
-              <Briefcase className="w-5 h-5 text-blue-400" />
+            <div className="w-10 h-10 rounded-xl overflow-hidden flex items-center justify-center shrink-0 shadow-md group-hover:scale-105 transition-transform duration-200">
+              <img
+                src="/images/companylogo/nexthire%20logo.png"
+                alt="NextHire logo"
+                className="w-full h-full object-cover"
+              />
             </div>
             <div className="flex items-center">
               <span className="text-xl font-extrabold text-slate-900 tracking-tight">Next</span>

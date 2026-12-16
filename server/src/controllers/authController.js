@@ -4,6 +4,9 @@ import { User } from '../models/User.js';
 import { Job } from '../models/Job.js';
 import { PasswordResetToken } from '../models/PasswordResetToken.js';
 import { generateTokenAndSetCookie } from '../utils/generateToken.js';
+import { OtpVerification } from '../models/OtpVerification.js';
+import { sendOtpEmail } from '../utils/mailer.js';
+import bcrypt from 'bcryptjs';
 
 /**
  * @desc    নতুন ইউজার রেজিস্ট্রেশন
@@ -71,6 +74,449 @@ export const register = async (req, res) => {
     res.status(500).json({
       success: false,
       message: error.message || 'Server error while registering user.'
+    });
+  }
+};
+
+/**
+ * @desc    Send a 6-digit OTP to email for signup verification
+ * @route   POST /api/v1/auth/request-signup-otp
+ * @access  Public
+ */
+export const requestSignupOtp = async (req, res) => {
+  try {
+    const { name, email, password, role, companyName, company } = req.body;
+    const normalizedEmail = String(email || '').toLowerCase().trim();
+    const resolvedRole = role === 'employer' ? 'employer' : 'seeker';
+    const resolvedCompanyName = String(companyName || company?.name || '').trim();
+
+    if (!name || !normalizedEmail || !password) {
+      return res.status(400).json({
+        success: false,
+        message: 'Please provide name, email, and password.'
+      });
+    }
+
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Please provide a valid email address.'
+      });
+    }
+
+    if (String(password).length < 6) {
+      return res.status(400).json({
+        success: false,
+        message: 'Password must be at least 6 characters.'
+      });
+    }
+
+    if (resolvedRole === 'employer' && !resolvedCompanyName) {
+      return res.status(400).json({
+        success: false,
+        message: 'Please provide your company name.'
+      });
+    }
+
+    const existingUser = await User.findOne({ email: normalizedEmail });
+    if (existingUser) {
+      return res.status(400).json({
+        success: false,
+        message: 'User already exists with this email address. Please sign in.'
+      });
+    }
+
+    const otp = String(crypto.randomInt(100000, 1000000));
+    const otpHash = await bcrypt.hash(otp, 10);
+
+    await OtpVerification.deleteMany({ email: normalizedEmail, purpose: 'signup' });
+    const otpDoc = await OtpVerification.create({
+      email: normalizedEmail,
+      otpHash,
+      purpose: 'signup',
+      expiresAt: new Date(Date.now() + 10 * 60 * 1000)
+    });
+
+    let mailResult;
+    try {
+      mailResult = await sendOtpEmail(normalizedEmail, otp);
+    } catch (mailError) {
+      console.error('OTP Email Error:', mailError);
+      await OtpVerification.findByIdAndDelete(otpDoc._id);
+      return res.status(500).json({
+        success: false,
+        message: 'Failed to send verification code. Please try again.'
+      });
+    }
+
+    const responseBody = {
+      success: true,
+      message: 'Verification code sent to your email.'
+    };
+
+    // Provide OTP in non-production when SMTP is not configured (local/demo testing)
+    if (mailResult.devMode && process.env.NODE_ENV !== 'production') {
+      responseBody.devOtp = otp;
+    }
+
+    res.status(200).json(responseBody);
+  } catch (error) {
+    console.error('Request Signup OTP Error:', error);
+    res.status(500).json({
+      success: false,
+      message: error.message || 'Server error while sending verification code.'
+    });
+  }
+};
+
+/**
+ * @desc    Verify signup OTP and create the account
+ * @route   POST /api/v1/auth/verify-signup-otp
+ * @access  Public
+ */
+export const verifySignupOtp = async (req, res) => {
+  try {
+    const { name, email, password, role, companyName, company, otp } = req.body;
+    const normalizedEmail = String(email || '').toLowerCase().trim();
+    const resolvedRole = role === 'employer' ? 'employer' : 'seeker';
+    const resolvedCompanyName = String(companyName || company?.name || '').trim();
+    const code = String(otp || '').trim();
+
+    if (!name || !normalizedEmail || !password) {
+      return res.status(400).json({
+        success: false,
+        message: 'Please provide name, email, and password.'
+      });
+    }
+
+    if (!code) {
+      return res.status(400).json({
+        success: false,
+        message: 'Please provide the verification code.'
+      });
+    }
+
+    if (!/^\d{6}$/.test(code)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Verification code must be 6 digits.'
+      });
+    }
+
+    if (resolvedRole === 'employer' && !resolvedCompanyName) {
+      return res.status(400).json({
+        success: false,
+        message: 'Please provide your company name.'
+      });
+    }
+
+    const otpDoc = await OtpVerification.findOne({
+      email: normalizedEmail,
+      purpose: 'signup'
+    }).sort({ createdAt: -1 });
+
+    if (!otpDoc) {
+      return res.status(400).json({
+        success: false,
+        message: 'No verification code found for this email. Please request a new code.'
+      });
+    }
+
+    if (otpDoc.expiresAt < new Date()) {
+      await OtpVerification.findByIdAndDelete(otpDoc._id);
+      return res.status(400).json({
+        success: false,
+        message: 'Verification code expired. Please request a new code.'
+      });
+    }
+
+    if (otpDoc.attempts >= 5) {
+      await OtpVerification.findByIdAndDelete(otpDoc._id);
+      return res.status(400).json({
+        success: false,
+        message: 'Too many failed attempts. Please request a new code.'
+      });
+    }
+
+    const isValidOtp = await bcrypt.compare(code, otpDoc.otpHash);
+    if (!isValidOtp) {
+      otpDoc.attempts += 1;
+      await otpDoc.save();
+      return res.status(400).json({
+        success: false,
+        message: 'Invalid verification code.'
+      });
+    }
+
+    const existingUser = await User.findOne({ email: normalizedEmail });
+    if (existingUser) {
+      await OtpVerification.deleteMany({ email: normalizedEmail, purpose: 'signup' });
+      return res.status(400).json({
+        success: false,
+        message: 'User already exists with this email address. Please sign in.'
+      });
+    }
+
+    await OtpVerification.deleteMany({ email: normalizedEmail, purpose: 'signup' });
+
+    const user = await User.create({
+      name,
+      email: normalizedEmail,
+      password,
+      role: resolvedRole,
+      company: resolvedRole === 'employer' ? { name: resolvedCompanyName } : undefined
+    });
+
+    res.status(201).json({
+      success: true,
+      message: 'Account created successfully. Please sign in.',
+      user: {
+        _id: user._id,
+        name: user.name,
+        email: user.email,
+        role: user.role,
+        profile: user.profile,
+        company: user.company
+      }
+    });
+  } catch (error) {
+    console.error('Verify Signup OTP Error:', error);
+    res.status(500).json({
+      success: false,
+      message: error.message || 'Server error while verifying code.'
+    });
+  }
+};
+
+/**
+ * @desc    Send a 6-digit OTP to email for password reset
+ * @route   POST /api/v1/auth/request-password-reset-otp
+ * @access  Public
+ */
+export const requestPasswordResetOtp = async (req, res) => {
+  try {
+    const normalizedEmail = String(req.body.email || '').toLowerCase().trim();
+
+    if (!normalizedEmail) {
+      return res.status(400).json({
+        success: false,
+        message: 'Please provide your email address.'
+      });
+    }
+
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Please provide a valid email address.'
+      });
+    }
+
+    const genericMessage =
+      'If an account with that email exists, a verification code has been sent.';
+
+    const user = await User.findOne({ email: normalizedEmail });
+    if (!user) {
+      return res.status(200).json({ success: true, message: genericMessage });
+    }
+
+    const otp = String(crypto.randomInt(100000, 1000000));
+    const otpHash = await bcrypt.hash(otp, 10);
+
+    await OtpVerification.deleteMany({ email: normalizedEmail, purpose: 'password_reset' });
+    const otpDoc = await OtpVerification.create({
+      email: normalizedEmail,
+      otpHash,
+      purpose: 'password_reset',
+      expiresAt: new Date(Date.now() + 10 * 60 * 1000)
+    });
+
+    let mailResult;
+    try {
+      mailResult = await sendOtpEmail(normalizedEmail, otp);
+    } catch (mailError) {
+      console.error('OTP Email Error:', mailError);
+      await OtpVerification.findByIdAndDelete(otpDoc._id);
+      return res.status(500).json({
+        success: false,
+        message: 'Failed to send verification code. Please try again.'
+      });
+    }
+
+    const responseBody = { success: true, message: genericMessage };
+
+    if (mailResult.devMode && process.env.NODE_ENV !== 'production') {
+      responseBody.devOtp = otp;
+    }
+
+    return res.status(200).json(responseBody);
+  } catch (error) {
+    console.error('Request Password Reset OTP Error:', error);
+    return res.status(500).json({
+      success: false,
+      message: error.message || 'Server error while sending verification code.'
+    });
+  }
+};
+
+/**
+ * @desc    Verify password reset OTP (marks it verified for the reset step)
+ * @route   POST /api/v1/auth/verify-password-reset-otp
+ * @access  Public
+ */
+export const verifyPasswordResetOtp = async (req, res) => {
+  try {
+    const normalizedEmail = String(req.body.email || '').toLowerCase().trim();
+    const code = String(req.body.otp || '').trim();
+
+    if (!normalizedEmail) {
+      return res.status(400).json({
+        success: false,
+        message: 'Please provide your email address.'
+      });
+    }
+
+    if (!code) {
+      return res.status(400).json({
+        success: false,
+        message: 'Please provide the verification code.'
+      });
+    }
+
+    if (!/^\d{6}$/.test(code)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Verification code must be 6 digits.'
+      });
+    }
+
+    const otpDoc = await OtpVerification.findOne({
+      email: normalizedEmail,
+      purpose: 'password_reset'
+    }).sort({ createdAt: -1 });
+
+    if (!otpDoc) {
+      return res.status(400).json({
+        success: false,
+        message: 'No verification code found for this email. Please request a new code.'
+      });
+    }
+
+    if (otpDoc.expiresAt < new Date()) {
+      await OtpVerification.findByIdAndDelete(otpDoc._id);
+      return res.status(400).json({
+        success: false,
+        message: 'Verification code expired. Please request a new code.'
+      });
+    }
+
+    if (otpDoc.attempts >= 5) {
+      await OtpVerification.findByIdAndDelete(otpDoc._id);
+      return res.status(400).json({
+        success: false,
+        message: 'Too many failed attempts. Please request a new code.'
+      });
+    }
+
+    const isValidOtp = await bcrypt.compare(code, otpDoc.otpHash);
+    if (!isValidOtp) {
+      otpDoc.attempts += 1;
+      await otpDoc.save();
+      return res.status(400).json({
+        success: false,
+        message: 'Invalid verification code.'
+      });
+    }
+
+    otpDoc.verifiedAt = new Date();
+    await otpDoc.save();
+
+    return res.status(200).json({
+      success: true,
+      message: 'Code verified. Please set your new password.'
+    });
+  } catch (error) {
+    console.error('Verify Password Reset OTP Error:', error);
+    return res.status(500).json({
+      success: false,
+      message: error.message || 'Server error while verifying code.'
+    });
+  }
+};
+
+/**
+ * @desc    Reset password after OTP verification
+ * @route   POST /api/v1/auth/reset-password-with-otp
+ * @access  Public
+ */
+export const resetPasswordWithOtp = async (req, res) => {
+  try {
+    const normalizedEmail = String(req.body.email || '').toLowerCase().trim();
+    const newPassword = String(req.body.newPassword || '');
+
+    if (!normalizedEmail) {
+      return res.status(400).json({
+        success: false,
+        message: 'Please provide your email address.'
+      });
+    }
+
+    if (!newPassword) {
+      return res.status(400).json({
+        success: false,
+        message: 'Please provide a new password.'
+      });
+    }
+
+    if (newPassword.length < 6) {
+      return res.status(400).json({
+        success: false,
+        message: 'Password must be at least 6 characters.'
+      });
+    }
+
+    const otpDoc = await OtpVerification.findOne({
+      email: normalizedEmail,
+      purpose: 'password_reset'
+    }).sort({ createdAt: -1 });
+
+    if (!otpDoc || !otpDoc.verifiedAt) {
+      return res.status(400).json({
+        success: false,
+        message: 'Please verify the code first.'
+      });
+    }
+
+    if (otpDoc.expiresAt < new Date()) {
+      await OtpVerification.findByIdAndDelete(otpDoc._id);
+      return res.status(400).json({
+        success: false,
+        message: 'Verification code expired. Please request a new code.'
+      });
+    }
+
+    const user = await User.findOne({ email: normalizedEmail });
+    if (!user) {
+      await OtpVerification.deleteMany({ email: normalizedEmail, purpose: 'password_reset' });
+      return res.status(400).json({
+        success: false,
+        message: 'Account not found for this email.'
+      });
+    }
+
+    user.password = newPassword;
+    await user.save();
+
+    await OtpVerification.deleteMany({ email: normalizedEmail, purpose: 'password_reset' });
+
+    return res.status(200).json({
+      success: true,
+      message: 'Password changed successfully. Please sign in.'
+    });
+  } catch (error) {
+    console.error('Reset Password With OTP Error:', error);
+    return res.status(500).json({
+      success: false,
+      message: error.message || 'Server error while resetting password.'
     });
   }
 };

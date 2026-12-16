@@ -1,10 +1,9 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import CategorySection from '../components/CategorySection';
 import {
   Search,
   MapPin,
-  ArrowRight,
   ArrowUpRight,
   CheckCircle2,
   Bookmark,
@@ -24,6 +23,12 @@ const QUICK_CATEGORIES = [
   { label: 'Frontend', query: '/jobs?search=Frontend', icon: Sparkles },
   { label: 'Internships', query: '/jobs?jobType=internship', icon: Briefcase },
   { label: 'Remote Roles', query: '/jobs?workplaceType=remote', icon: Globe },
+];
+
+const HERO_IMAGES = [
+  '/images/step-profile.jpg',
+  '/images/step-filter.jpg',
+  '/images/step-apply.jpg',
 ];
 
 const HOW_IT_WORKS = [
@@ -74,6 +79,14 @@ const EMPLOYER_FACILITIES = [
 export default function Home() {
   const [search, setSearch] = useState('');
   const [location, setLocation] = useState('');
+  const [activeHeroImage, setActiveHeroImage] = useState(0);
+
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setActiveHeroImage((prev) => (prev + 1) % HERO_IMAGES.length);
+    }, 3000);
+    return () => clearInterval(timer);
+  }, []);
   const navigate = useNavigate();
 
   const handleSearch = (e) => {
@@ -90,6 +103,18 @@ export default function Home() {
       {/* HERO SECTION (Public Overview & Search)                        */}
       {/* ============================================================== */}
       <section className="relative max-w-7xl mx-auto border-x border-b border-slate-200 bg-gradient-to-b from-blue-50/60 via-white to-white px-4 sm:px-8 lg:px-12 py-12 sm:py-16 text-center overflow-hidden">
+        {/* Rotating background images (crossfade every 3s) */}
+        {HERO_IMAGES.map((src, idx) => (
+          <img
+            key={src}
+            src={src}
+            alt=""
+            aria-hidden="true"
+            className={`absolute inset-0 w-full h-full object-cover transition-opacity duration-1000 ${idx === activeHeroImage ? 'opacity-50' : 'opacity-0'}`}
+          />
+        ))}
+        <div className="absolute inset-0 bg-gradient-to-b from-blue-50/40 via-white/35 to-white/80" />
+        <div className="relative z-10">
         <h1 className="text-4xl sm:text-6xl md:text-7xl font-extrabold tracking-tight text-slate-900 max-w-4xl mx-auto leading-[1.08] mb-5">
           Where Ambition Meets{' '}
           <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-600 via-indigo-600 to-slate-900">
@@ -133,17 +158,17 @@ export default function Home() {
 
           <button
             type="submit"
+            aria-label="Search Jobs"
             className="w-full sm:w-auto px-8 py-3.5 rounded-full bg-slate-900 hover:bg-slate-700 text-white text-sm font-semibold tracking-wide transition-all duration-200 flex items-center justify-center gap-2 group cursor-pointer mt-2 sm:mt-0"
           >
-            <span>Search Jobs</span>
-            <ArrowRight className="w-4 h-4 text-slate-300 group-hover:translate-x-1 transition-transform" />
+            <Search className="w-4 h-4" />
           </button>
         </form>
+        </div>
       </section>
 
-      {/* ============================================================== */}
       {/* DARK QUICK-CATEGORY STRIP (Flush, No Gap)                      */}
-      {/* ============================================================== */}
+   
       <section className="max-w-7xl mx-auto border-x border-b border-slate-800 bg-slate-950 text-white">
         <div className="flex flex-col sm:flex-row divide-y sm:divide-y-0 sm:divide-x divide-slate-800">
           {QUICK_CATEGORIES.map((cat) => {
@@ -167,9 +192,9 @@ export default function Home() {
         </div>
       </section>
 
-      {/* ============================================================== */}
+    
       {/* HOW NEXTHIRE WORKS (4-Step Visitor Overview — Clean, No Border)*/}
-      {/* ============================================================== */}
+
       <section className="max-w-7xl mx-auto border-b border-slate-200 bg-white">
         <div className="p-6 sm:p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
@@ -214,9 +239,9 @@ export default function Home() {
         </div>
       </section>
 
-      {/* ============================================================== */}
+      
       {/* PLATFORM FACILITIES (For Candidates vs For Employers — No Gap) */}
-      {/* ============================================================== */}
+    
       <section className="max-w-7xl mx-auto border-x border-b border-slate-200 bg-white">
         <div className="flex flex-col lg:flex-row divide-y lg:divide-y-0 lg:divide-x divide-slate-200">
           {/* For Candidates */}
@@ -285,9 +310,8 @@ export default function Home() {
         </div>
       </section>
 
-      {/* ============================================================== */}
       {/* BROWSE BY CATEGORY (Flush, No Gap)                             */}
-      {/* ============================================================== */}
+      
       <CategorySection />
     </div>
   );
